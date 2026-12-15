@@ -3,15 +3,15 @@
   "rewrites": [
     {
       "source": "/api/(.*)",
-      "destination": "https://ai-ops-copilot-api.onrender.com/api/$1"
+      "destination": "https://ai-ops-copilot-1.onrender.com/api/$1"
     },
     {
       "source": "/mcp",
-      "destination": "https://ai-ops-copilot-api.onrender.com/mcp"
+      "destination": "https://ai-ops-copilot-1.onrender.com/mcp"
     },
     {
       "source": "/mcp/(.*)",
-      "destination": "https://ai-ops-copilot-api.onrender.com/mcp/$1"
+      "destination": "https://ai-ops-copilot-1.onrender.com/mcp/$1"
     },
     {
       "source": "/(.*)",
