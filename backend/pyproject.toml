@@ -1,0 +1,55 @@
+[project]
+name = "ai-ops-copilot-backend"
+version = "0.1.0"
+description = "Unified backend API for the AI Operations & Service Copilot platform."
+requires-python = ">=3.12"
+dependencies = [
+    "alembic>=1.14,<2.0",
+    "email-validator>=2.2,<3.0",
+    "fastapi>=0.115,<1.0",
+    "flashrank>=0.2.10,<1.0",
+    "httpx>=0.28,<1.0",
+    "langchain-core>=1.0,<2.0",
+    "langchain-openai>=0.3,<2.0",
+    "langfuse>=5.0,<6.0",
+    "langgraph>=1.0,<2.0",
+    "langgraph-checkpoint-postgres>=3.0,<4.0",
+    "langsmith>=0.3,<2.0",
+    "mcp>=1.9,<2.0",
+    "pgvector>=0.3,<1.0",
+    "psycopg[binary]>=3.2,<4.0",
+    "pwdlib[argon2]>=0.2,<1.0",
+    "pydantic-settings>=2.6,<3.0",
+    "pyjwt>=2.10,<3.0",
+    "pypdf>=5.0,<7.0",
+    "python-docx>=1.1,<2.0",
+    "python-multipart>=0.0.20,<1.0",
+    "redis>=5.0,<9.0",
+    "sqlalchemy>=2.0,<3.0",
+    "uvicorn[standard]>=0.32,<1.0",
+]
+
+[dependency-groups]
+dev = [
+    "mypy>=1.13,<3.0",
+    "pytest>=8.3,<10.0",
+    "ruff>=0.8,<1.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+markers = ["live: optional live LLM/embedding API test (requires opt-in env var and API key)"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+plugins = ["pydantic.mypy"]
+mypy_path = "."

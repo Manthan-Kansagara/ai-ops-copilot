@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AI Ops Copilot</title>
+    <script>
+      try {
+        var savedTheme = localStorage.getItem("ai_ops_copilot_theme");
+        var preferDark =
+          savedTheme === "dark" ||
+          (!savedTheme &&
+            window.matchMedia &&
+            window.matchMedia("(prefers-color-scheme: dark)").matches);
+        if (preferDark) {
+          document.documentElement.classList.add("dark");
+        }
+      } catch {
+        // Ignore storage restrictions.
+      }
+    </script>
+  </head>
+  <body class="bg-background text-foreground antialiased">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
