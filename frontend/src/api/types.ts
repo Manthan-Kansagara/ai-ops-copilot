@@ -249,3 +249,42 @@ export interface AuditLogResponse {
   details: Record<string, unknown>;
   created_at: string;
 }
+
+export interface EvalRunMetricResponse {
+  id: string;
+  run_name: string;
+  retrieval_mode: string;
+  reranker_enabled: boolean;
+  chunk_size_tokens: number;
+  chunk_overlap_tokens: number;
+  total_questions: number;
+  hit_rate_at_k: number;
+  mrr: number;
+  abstention_accuracy: number;
+  created_at: string;
+}
+
+export interface AgentMetricsResponse {
+  total_runs: number;
+  awaiting_approval: number;
+  completed: number;
+  rejected: number;
+  needs_manual_review: number;
+  by_state: Record<string, number>;
+}
+
+export interface ObservabilityStatusResponse {
+  langfuse_configured: boolean;
+  langsmith_enabled: boolean;
+  redis_configured: boolean;
+  flashrank_enabled: boolean;
+  mcp_mount_path: string;
+  mcp_tool_count: number;
+}
+
+export interface AnalyticsOverviewResponse {
+  tickets: TicketDashboardStatsResponse;
+  agent: AgentMetricsResponse;
+  eval_runs: EvalRunMetricResponse[];
+  observability: ObservabilityStatusResponse;
+}

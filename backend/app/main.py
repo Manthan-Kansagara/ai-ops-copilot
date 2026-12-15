@@ -4,6 +4,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.api.analytics import router as analytics_router
 from app.api.audit import router as audit_router
 from app.api.auth import router as auth_router
 from app.api.conversations import router as conversations_router
@@ -81,6 +82,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.include_router(tickets_router, prefix="/api/v1")
     application.include_router(runs_router, prefix="/api/v1")
     application.include_router(audit_router, prefix="/api/v1")
+    application.include_router(analytics_router, prefix="/api/v1")
     application.mount("/mcp", mcp_http_app)
 
     return application

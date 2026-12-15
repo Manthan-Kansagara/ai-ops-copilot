@@ -14,6 +14,7 @@ from app.db.session import SessionLocal
 from app.llm.embeddings import EmbedderError, OpenAIEmbedder
 from app.models.chunk import EMBEDDING_DIMENSION, Chunk
 from app.models.document import Document, DocumentStatus, DocumentVisibility
+from app.models.eval_run import EvalRun
 from app.models.ticket import (
     ServiceTicket,
     TicketActivity,
@@ -399,6 +400,43 @@ def seed_sample_agent_run(
     print("Agent runs seeded: created 1 awaiting_approval sample run.")
 
 
+def seed_sample_eval_runs(db: Session) -> None:
+    """Seed measured baseline vs hybrid RAG benchmark metrics when eval_runs is empty."""
+    if db.scalar(select(EvalRun.id).limit(1)) is not None:
+        print("Eval runs already seeded.")
+        return
+
+    db.add_all(
+        [
+            EvalRun(
+                run_name="Baseline Vector (600)",
+                retrieval_mode="vector",
+                reranker_enabled=False,
+                chunk_size_tokens=600,
+                chunk_overlap_tokens=100,
+                total_questions=45,
+                hit_rate_at_k=0.7143,
+                mrr=0.7143,
+                abstention_accuracy=0.7111,
+                details={"dataset": "internal_45_questions", "seeded_benchmark": True},
+            ),
+            EvalRun(
+                run_name="Hybrid RRF (150)",
+                retrieval_mode="hybrid",
+                reranker_enabled=False,
+                chunk_size_tokens=150,
+                chunk_overlap_tokens=25,
+                total_questions=45,
+                hit_rate_at_k=1.0,
+                mrr=1.0,
+                abstention_accuracy=0.9778,
+                details={"dataset": "internal_45_questions", "seeded_benchmark": True},
+            ),
+        ]
+    )
+    print("Eval runs seeded: created Baseline Vector (600) and Hybrid RRF (150).")
+
+
 def run_seed() -> None:
     """Seed fake demo accounts, shared knowledge docs, starter tickets, and sample agent run."""
     settings = get_settings()
@@ -407,6 +445,7 @@ def run_seed() -> None:
         seed_shared_knowledge(db, owner=users["admin@example.com"], settings=settings)
         seed_sample_tickets(db, users=users)
         seed_sample_agent_run(db, users=users)
+        seed_sample_eval_runs(db)
         db.commit()
 
 

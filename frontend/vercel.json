@@ -1,0 +1,21 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "rewrites": [
+    {
+      "source": "/api/(.*)",
+      "destination": "https://ai-ops-copilot-api.onrender.com/api/$1"
+    },
+    {
+      "source": "/mcp",
+      "destination": "https://ai-ops-copilot-api.onrender.com/mcp"
+    },
+    {
+      "source": "/mcp/(.*)",
+      "destination": "https://ai-ops-copilot-api.onrender.com/mcp/$1"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
+  ]
+}

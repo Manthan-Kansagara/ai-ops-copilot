@@ -1,0 +1,130 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: ai_ops_copilot
+        ports:
+          - 5437:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres -d ai_ops_copilot"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6381:6379
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      APP_ENV: test
+      DATABASE_URL: postgresql+psycopg://postgres:postgres@localhost:5437/ai_ops_copilot
+      TEST_DATABASE_URL: postgresql+psycopg://postgres:postgres@localhost:5437/ai_ops_copilot_test
+      REDIS_URL: redis://localhost:6381/0
+      JWT_SECRET: ci-test-only-jwt-secret-with-at-least-32-characters
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+      - name: Install backend dependencies
+        run: uv sync --frozen
+      - name: Create test database
+        run: |
+          uv run python -c "
+          import psycopg
+          with psycopg.connect('postgresql://postgres:postgres@localhost:5437/ai_ops_copilot', autocommit=True) as conn:
+              conn.execute('CREATE DATABASE ai_ops_copilot_test')
+          "
+      - name: Lint and format check
+        run: |
+          uv run ruff check .
+          uv run ruff format --check .
+          uv run mypy app
+      - name: Run migrations and backend tests
+        run: |
+          uv run alembic upgrade head
+          uv run pytest -v
+
+  frontend:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: ai_ops_copilot
+        ports:
+          - 5437:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres -d ai_ops_copilot"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6381:6379
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+    env:
+      APP_ENV: development
+      DATABASE_URL: postgresql+psycopg://postgres:postgres@localhost:5437/ai_ops_copilot
+      REDIS_URL: redis://localhost:6381/0
+      JWT_SECRET: ci-test-only-jwt-secret-with-at-least-32-characters
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci
+      - name: Frontend lint, typecheck, unit tests, and build
+        working-directory: frontend
+        run: |
+          npm run lint
+          npm run format:check
+          npm run typecheck
+          npm test
+          npm run build
+      - name: Install backend and seed database for E2E
+        working-directory: backend
+        run: |
+          uv sync --frozen
+          uv run alembic upgrade head
+          uv run python -m scripts.seed
+      - name: Install Playwright Chromium
+        working-directory: frontend
+        run: npx playwright install chromium
+      - name: Run Playwright E2E
+        working-directory: frontend
+        run: npm run test:e2e

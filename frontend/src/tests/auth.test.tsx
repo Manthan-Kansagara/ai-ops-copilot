@@ -7,11 +7,11 @@ import { vi } from "vitest";
 import { AppShell } from "@/components/AppShell";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { AuthProvider } from "@/hooks/useAuth";
+import { AnalyticsPage } from "@/pages/AnalyticsPage";
 import { ApprovalsPage } from "@/pages/ApprovalsPage";
 import { LoginPage } from "@/pages/LoginPage";
 import { RegisterPage } from "@/pages/RegisterPage";
 import { TicketsPage } from "@/pages/TicketsPage";
-import { AnalyticsPage } from "@/pages/WorkspaceStubPages";
 
 function renderApp(initialRoute = "/login") {
   const queryClient = new QueryClient({
