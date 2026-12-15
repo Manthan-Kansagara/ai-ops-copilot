@@ -36,7 +36,7 @@ test("full admin walkthrough across home, tickets, knowledge base, approvals, an
   await expect(
     page.getByRole("heading", { name: "Agent Approvals" }),
   ).toBeVisible();
-  await expect(page.getByText(/LangGraph HITL/i)).toBeVisible();
+  await expect(page.getByText(/Human Review Gate/i)).toBeVisible();
 
   await page.getByRole("link", { name: "Analytics", exact: true }).click();
   await expect(page).toHaveURL(/\/analytics$/);
@@ -46,7 +46,7 @@ test("full admin walkthrough across home, tickets, knowledge base, approvals, an
   await expect(
     page.getByRole("heading", { name: "SLA Compliance" }),
   ).toBeVisible();
-  await expect(page.getByText("5 tools mounted")).toBeVisible();
+  await expect(page.getByText("5 tools active")).toBeVisible();
 
   expect(pageErrors).toEqual([]);
 });

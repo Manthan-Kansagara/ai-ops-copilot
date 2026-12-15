@@ -23,15 +23,15 @@ const FEATURE_PILLARS = [
   },
   {
     icon: BookOpen,
-    title: "Hybrid Vector + FTS Knowledge",
+    title: "Instant Knowledge Answers",
     detail:
-      "pgvector HNSW + PostgreSQL full-text RRF with verified inline citations and abstention.",
+      "Smart semantic and keyword search across team runbooks with verified inline citations.",
   },
   {
     icon: ShieldCheck,
-    title: "Human-Approved LangGraph & MCP",
+    title: "Human-Approved Workflows",
     detail:
-      "PostgreSQL checkpoints pause at awaiting_approval before /mcp executes approved replies.",
+      "Every proposed AI action pauses for reviewer sign-off before anything executes.",
   },
 ];
 
@@ -96,7 +96,7 @@ export function AuthShowcaseLayout({ children }: { children: ReactNode }) {
             </h1>
             <p className="max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-base">
               Deflect repeat incidents from verified runbooks, track SLA
-              deadlines, and inspect every LangGraph tool call before anything
+              deadlines, and inspect every AI action and source before anything
               executes.
             </p>
           </div>
@@ -106,21 +106,21 @@ export function AuthShowcaseLayout({ children }: { children: ReactNode }) {
               variant="secondary"
               className="bg-card/80 px-2.5 py-1 backdrop-blur-md"
             >
-              1. Deflect via Hybrid RAG
+              1. Self-Service Fix
             </Badge>
             <span className="text-muted-foreground">&rarr;</span>
             <Badge
               variant="secondary"
               className="bg-card/80 px-2.5 py-1 backdrop-blur-md"
             >
-              2. Triage &amp; Classify
+              2. Smart Triage
             </Badge>
             <span className="text-muted-foreground">&rarr;</span>
             <Badge
               variant="secondary"
               className="bg-card/80 px-2.5 py-1 backdrop-blur-md"
             >
-              3. Reviewer Approve &amp; /mcp
+              3. Reviewer Approval
             </Badge>
           </div>
 
@@ -157,9 +157,9 @@ export function AuthShowcaseLayout({ children }: { children: ReactNode }) {
       <footer className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
         <span className="inline-flex items-center gap-1.5">
           <Bot className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-          In-memory JWT + rotating httpOnly refresh cookies
+          Role-based access control &amp; full audit logging
         </span>
-        <span>FastAPI · pgvector · LangGraph · FastMCP</span>
+        <span>AI Ops Copilot · Enterprise Operations Suite</span>
       </footer>
     </div>
   );

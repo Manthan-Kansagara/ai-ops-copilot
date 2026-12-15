@@ -568,12 +568,12 @@ export function ApprovalsPage() {
               Agent Approvals
             </h1>
             <p className="text-sm text-muted-foreground">
-              LangGraph PostgresSaver human-in-the-loop review and FastMCP
-              execution controls.
+              Human-in-the-loop review queue and audited action execution
+              controls.
             </p>
           </div>
         </div>
-        <Badge variant="outline">LangGraph HITL · /mcp</Badge>
+        <Badge variant="outline">Human Review Gate</Badge>
       </div>
 
       <Card>

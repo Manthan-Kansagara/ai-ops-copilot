@@ -100,7 +100,7 @@ export function HomePage() {
       to: "/knowledge",
       title: "Knowledge Base & Q&A",
       description:
-        "Search runbooks with hybrid vector + keyword RRF and ask cited AI questions.",
+        "Search runbooks with smart semantic + keyword lookup and ask cited AI questions.",
       icon: BookOpen,
       accentClass:
         "from-cyan-500/15 to-teal-500/10 text-cyan-700 dark:text-cyan-300",
@@ -110,7 +110,7 @@ export function HomePage() {
       to: "/approvals",
       title: "Agent Approvals",
       description:
-        "Inspect LangGraph tool traces, edit drafts, and approve /mcp executions.",
+        "Inspect AI context, edit drafts, and approve actions before execution.",
       icon: ShieldCheck,
       accentClass:
         "from-amber-500/15 to-orange-500/10 text-amber-700 dark:text-amber-300",
@@ -120,7 +120,7 @@ export function HomePage() {
       to: "/analytics",
       title: "Operations & Eval Analytics",
       description:
-        "Monitor SLA compliance, 14-day demand, RAG Hit Rate@5, and telemetry flags.",
+        "Monitor SLA compliance, 14-day demand, answer accuracy, and system health.",
       icon: BarChart3,
       accentClass:
         "from-emerald-500/15 to-cyan-500/10 text-emerald-700 dark:text-emerald-300",

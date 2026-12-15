@@ -101,8 +101,8 @@ export function AnalyticsPage() {
               Operations &amp; Eval Analytics
             </h1>
             <p className="text-sm text-muted-foreground">
-              SLA compliance, 14-day ticket demand, RAG benchmark metrics, and
-              platform telemetry.
+              SLA compliance, 14-day ticket demand, retrieval quality metrics,
+              and system health.
             </p>
           </div>
         </div>
@@ -176,11 +176,11 @@ export function AnalyticsPage() {
         <Card className="lg:col-span-7">
           <CardHeader>
             <CardTitle className="text-base">
-              RAG Benchmark Progression (Internal 45-Question Suite)
+              Knowledge Retrieval Quality
             </CardTitle>
             <CardDescription>
-              Saved `eval_runs` metrics comparing Hit Rate@5, MRR, and
-              Abstention Accuracy (%).
+              Measured retrieval hit rate, ranking accuracy, and abstention
+              quality (%).
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -263,7 +263,7 @@ export function AnalyticsPage() {
               <span>Tickets by Priority &amp; Agent States</span>
             </CardTitle>
             <CardDescription>
-              Current ticket priority mix and LangGraph run distribution.
+              Current ticket priority mix and workflow run distribution.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -322,28 +322,28 @@ export function AnalyticsPage() {
           </CardHeader>
           <CardContent className="grid gap-2 sm:grid-cols-2">
             <StatusPill
-              label="Langfuse Sanitized Tracing"
+              label="Privacy-Safe Telemetry"
               active={observability.langfuse_configured}
             />
             <StatusPill
-              label="LangSmith Graph Tracing"
+              label="Workflow Trace Monitoring"
               active={observability.langsmith_enabled}
             />
             <StatusPill
-              label="Redis Rate Limits & Cache"
+              label="High-Speed Caching & Rate Limits"
               active={observability.redis_configured}
             />
             <StatusPill
-              label="FlashRank ONNX Reranker"
+              label="Precision Result Reranking"
               active={observability.flashrank_enabled}
             />
             <div className="flex items-center justify-between gap-2 rounded-lg border border-border bg-background/50 px-3 py-2 text-xs sm:col-span-2">
               <span className="flex items-center gap-1.5 font-medium">
                 <ShieldCheck className="h-3.5 w-3.5 text-primary" />
-                Embedded FastMCP Server ({observability.mcp_mount_path})
+                Automation Tool Bridge
               </span>
               <Badge variant="secondary">
-                {observability.mcp_tool_count} tools mounted
+                {observability.mcp_tool_count} tools active
               </Badge>
             </div>
           </CardContent>

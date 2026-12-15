@@ -129,8 +129,10 @@ describe("Slice 5 operations and eval analytics UI", () => {
 
     expect(await screen.findByText("83.3%")).toBeInTheDocument();
     expect(screen.getByText("12")).toBeInTheDocument();
-    expect(screen.getByText("5 tools mounted")).toBeInTheDocument();
-    expect(screen.getByText(/Redis Rate Limits & Cache/i)).toBeInTheDocument();
+    expect(screen.getByText("5 tools active")).toBeInTheDocument();
+    expect(
+      screen.getByText(/High-Speed Caching & Rate Limits/i),
+    ).toBeInTheDocument();
   });
 
   it("shows error state when analytics overview fails to load", async () => {

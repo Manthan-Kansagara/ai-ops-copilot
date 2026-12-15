@@ -259,7 +259,7 @@ function KnowledgeQAPanel() {
         <CardHeader className="border-b border-border pb-4">
           <CardTitle className="text-base">Grounded Q&amp;A</CardTitle>
           <CardDescription>
-            Hybrid vector + full-text retrieval over your private documents and
+            Smart semantic and keyword search over your private documents and
             shared runbooks.
           </CardDescription>
         </CardHeader>
@@ -576,7 +576,7 @@ export function KnowledgePage() {
               Knowledge Base
             </h1>
             <p className="text-sm text-muted-foreground">
-              Hybrid vector + keyword search, cited answers, and document
+              Smart semantic and keyword search, cited answers, and document
               indexing.
             </p>
           </div>

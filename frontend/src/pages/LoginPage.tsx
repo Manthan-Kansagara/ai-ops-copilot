@@ -109,7 +109,8 @@ export function LoginPage() {
             </span>
           </div>
           <CardDescription>
-            Sign in to manage tickets, hybrid KB Q&amp;A, and human approvals.
+            Sign in to manage tickets, smart knowledge search, and human
+            approvals.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
