@@ -5,7 +5,10 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.auth import router as auth_router
+from app.api.conversations import router as conversations_router
+from app.api.documents import router as documents_router
 from app.api.health import health_router, root_router
+from app.api.knowledge import router as knowledge_router
 from app.core.config import Settings, get_settings, validate_startup_settings
 from app.core.errors import register_exception_handlers
 from app.core.logging import configure_logging, get_logger, request_logging_middleware
@@ -58,6 +61,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.include_router(root_router)
     application.include_router(health_router, prefix="/api/v1")
     application.include_router(auth_router, prefix="/api/v1")
+    application.include_router(documents_router, prefix="/api/v1")
+    application.include_router(conversations_router, prefix="/api/v1")
+    application.include_router(knowledge_router, prefix="/api/v1")
 
     return application
 

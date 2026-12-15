@@ -1,4 +1,4 @@
-import { BarChart3, BookOpen, ShieldCheck, Ticket } from "lucide-react";
+import { BarChart3, ShieldCheck, Ticket } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import {
@@ -40,7 +40,7 @@ function WorkspaceSection({ meta }: { meta: SectionMeta }) {
         <CardHeader>
           <CardTitle className="text-base">Module Scope</CardTitle>
           <CardDescription>
-            Authentication, role checks, and navigation shell are active. This
+            Authentication, role checks, and Knowledge Base RAG are active. This
             workspace view will connect in the upcoming slice.
           </CardDescription>
         </CardHeader>
@@ -69,25 +69,6 @@ export function TicketsPage() {
           "Priority-based SLA countdown badges (4h, 24h, 72h, 120h) and overdue filters",
           "Instant Knowledge Base deflection check before opening a new request",
           "Admin triage suggestions, internal-only notes, and sanitized CSV export",
-        ],
-      }}
-    />
-  );
-}
-
-export function KnowledgePage() {
-  return (
-    <WorkspaceSection
-      meta={{
-        title: "Knowledge Base",
-        subtitle:
-          "Hybrid pgvector + full-text retrieval with optional FlashRank reranking.",
-        sliceLabel: "Scheduled: Slice 2",
-        icon: BookOpen,
-        details: [
-          "PDF, DOCX, TXT, and Markdown uploads up to 10 MB with magic-byte validation",
-          "SQL-enforced private and shared access control across chunks and citations",
-          "Grounded answers with inline source inspection and two-stage abstention",
         ],
       }}
     />

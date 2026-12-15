@@ -1,4 +1,24 @@
+from app.models.chunk import Chunk
+from app.models.conversation import Conversation
+from app.models.document import Document, DocumentStatus, DocumentVisibility
+from app.models.eval_run import EvalRun
+from app.models.feedback import Feedback, FeedbackRating
+from app.models.message import Message, MessageRole
 from app.models.refresh_token import RefreshToken
 from app.models.user import User, UserRole
 
-__all__ = ["RefreshToken", "User", "UserRole"]
+__all__ = [
+    "Chunk",
+    "Conversation",
+    "Document",
+    "DocumentStatus",
+    "DocumentVisibility",
+    "EvalRun",
+    "Feedback",
+    "FeedbackRating",
+    "Message",
+    "MessageRole",
+    "RefreshToken",
+    "User",
+    "UserRole",
+]

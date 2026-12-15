@@ -8,6 +8,13 @@ export interface ApiErrorEnvelope {
   };
 }
 
+export interface PaginatedResponse<T> {
+  items: T[];
+  total: number;
+  limit: number;
+  offset: number;
+}
+
 export interface UserResponse {
   id: string;
   email: string;
@@ -32,4 +39,74 @@ export interface RegisterInput {
 export interface TokenResponse {
   access_token: string;
   token_type: string;
+}
+
+export type DocumentStatus = "processing" | "ready" | "failed";
+export type DocumentVisibility = "private" | "shared";
+
+export interface DocumentResponse {
+  id: string;
+  owner_id: string;
+  title: string;
+  original_filename: string;
+  file_type: string;
+  file_size: number;
+  file_hash: string;
+  status: DocumentStatus;
+  error_message: string | null;
+  visibility: DocumentVisibility;
+  page_count: number | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CitationItem {
+  index: number;
+  chunk_id: string;
+  document_id: string;
+  document_title: string;
+  page_number: number | null;
+  snippet: string;
+  score: number;
+}
+
+export type FeedbackRating = "up" | "down";
+
+export interface MessageResponse {
+  id: string;
+  conversation_id: string;
+  role: "user" | "assistant";
+  content: string;
+  citations: CitationItem[];
+  closest_sources: CitationItem[];
+  abstained: boolean;
+  latency_ms: number | null;
+  user_feedback: FeedbackRating | null;
+  created_at: string;
+}
+
+export interface ConversationResponse {
+  id: string;
+  user_id: string;
+  title: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ConversationDetailResponse extends ConversationResponse {
+  messages: MessageResponse[];
+}
+
+export interface AskQuestionResponse {
+  conversation: ConversationResponse;
+  user_message: MessageResponse;
+  assistant_message: MessageResponse;
+}
+
+export interface KnowledgeSearchResponse {
+  query: string;
+  abstained: boolean;
+  answer: string | null;
+  citations: CitationItem[];
+  latency_ms: number;
 }

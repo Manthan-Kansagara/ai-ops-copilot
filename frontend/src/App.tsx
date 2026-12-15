@@ -4,12 +4,12 @@ import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { AppShell } from "@/components/AppShell";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { AuthProvider } from "@/hooks/useAuth";
+import { KnowledgePage } from "@/pages/KnowledgePage";
 import { LoginPage } from "@/pages/LoginPage";
 import { RegisterPage } from "@/pages/RegisterPage";
 import {
   AnalyticsPage,
   ApprovalsPage,
-  KnowledgePage,
   TicketsPage,
 } from "@/pages/WorkspaceStubPages";
 

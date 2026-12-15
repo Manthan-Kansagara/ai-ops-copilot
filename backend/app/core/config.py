@@ -44,10 +44,19 @@ class Settings(BaseSettings):
     embedding_api_key: str = ""
     embedding_dimension: int = 1536
     embedding_timeout_seconds: float = 30.0
+    embedding_batch_size: int = 64
 
+    upload_dir: str = "./uploads"
+    max_upload_bytes: int = 10 * 1024 * 1024
+    chunk_size_tokens: int = 150
+    chunk_overlap_tokens: int = 25
+    retrieval_mode: str = "hybrid"
+    top_n: int = 20
+    top_k: int = 5
     min_relevance: float = 0.35
     reranker_enabled: bool = False
     reranker_model: str = "ms-marco-TinyBERT-L-2-v2"
+    reranker_cache_dir: str = "./.cache/flashrank"
 
     langgraph_checkpointer: Literal["postgres", "memory"] = "postgres"
     max_tool_calls_per_run: int = 4
@@ -71,6 +80,8 @@ class Settings(BaseSettings):
     refresh_rate_limit_window_seconds: int = 60
     ask_rate_limit_max_requests: int = 20
     ask_rate_limit_window_seconds: int = 60
+    upload_rate_limit_max_requests: int = 10
+    upload_rate_limit_window_seconds: int = 60
     run_rate_limit_max_requests: int = 20
     run_rate_limit_window_seconds: int = 60
 

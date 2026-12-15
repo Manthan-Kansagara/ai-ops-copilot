@@ -1,11 +1,21 @@
+import hashlib
+import math
+import uuid
 from dataclasses import dataclass
+from pathlib import Path
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.config import Settings, get_settings
 from app.core.security import hash_password
 from app.db.session import SessionLocal
+from app.llm.embeddings import EmbedderError, OpenAIEmbedder
+from app.models.chunk import EMBEDDING_DIMENSION, Chunk
+from app.models.document import Document, DocumentStatus, DocumentVisibility
 from app.models.user import User, UserRole
+from app.services.chunker_service import chunk_document
+from app.services.parser_service import ParsedDocument, ParsedPage, clean_text
 
 
 @dataclass(frozen=True)
@@ -14,6 +24,13 @@ class DemoUserSpec:
     full_name: str
     password: str
     role: UserRole
+
+
+@dataclass(frozen=True)
+class SampleDocSpec:
+    title: str
+    filename: str
+    content: str
 
 
 DEMO_USERS: tuple[DemoUserSpec, ...] = (
@@ -43,6 +60,54 @@ DEMO_USERS: tuple[DemoUserSpec, ...] = (
     ),
 )
 
+SAMPLE_SHARED_DOCS: tuple[SampleDocSpec, ...] = (
+    SampleDocSpec(
+        title="Incident Runbook: ERR-5042 & SSO Login",
+        filename="incident_runbook.md",
+        content=(
+            "# Incident Runbook\n\n"
+            "## ERR-5042: SSO Token Clock Skew\n"
+            "Users seeing ERR-5042 when signing in via corporate SSO have expired SAML assertions "
+            "caused by device clock drift exceeding 180 seconds. Fix: ask the user to resync OS "
+            "time (NTP) and clear browser session cookies.\n\n"
+            "## VPN Gateway Timeout (ERR-3011)\n"
+            "Switch VPN profile to Split-Tunnel EU-West and run `ipconfig /flushdns`. SLA priority "
+            "is High (24h) unless more than 5 users are impacted, in which case escalate to Urgent "
+            "(4h).\n"
+        ),
+    ),
+    SampleDocSpec(
+        title="Order Refund & Credit Policy",
+        filename="refund_and_credit_policy.md",
+        content=(
+            "# Order Refund & Account Credit Policy\n\n"
+            "Standard support reviewers can approve good-will account credits up to $100 without "
+            "admin escalation. Credits above $100 (up to a hard platform cap of $500) strictly "
+            "require Admin sign-off.\n\n"
+            "Delayed shipment orders past 5 business days qualify for a 10% shipping fee refund "
+            "after order status verification.\n"
+        ),
+    ),
+    SampleDocSpec(
+        title="Password Reset & MFA Recovery Guide",
+        filename="password_and_mfa_guide.md",
+        content=(
+            "# Self-Service Password & MFA Recovery\n\n"
+            "To reset a locked workspace password without waiting for IT support, use the SSO "
+            "recovery portal or run `Reset MFA Device` after verifying two backup recovery codes.\n"
+            "Support agents must never ask users for plaintext passwords or one-time codes.\n"
+        ),
+    ),
+)
+
+
+def _deterministic_dev_vector(text: str, dimension: int = EMBEDDING_DIMENSION) -> list[float]:
+    """Generate a repeatable unit vector for offline dev seeding when no API key is set."""
+    digest = hashlib.sha256(text.encode("utf-8")).digest()
+    values = [((digest[i % len(digest)] / 255.0) * 2.0 - 1.0) for i in range(dimension)]
+    norm = math.sqrt(sum(v * v for v in values)) or 1.0
+    return [v / norm for v in values]
+
 
 def seed_users(db: Session) -> dict[str, User]:
     """Ensure fake demo users exist and return them keyed by email."""
@@ -68,10 +133,91 @@ def seed_users(db: Session) -> dict[str, User]:
     return users_by_email
 
 
+def seed_shared_knowledge(
+    db: Session,
+    *,
+    owner: User,
+    settings: Settings,
+) -> None:
+    """Ensure starter shared operations runbooks exist for deflection and Q&A demos."""
+    upload_dir = Path(settings.upload_dir)
+    upload_dir.mkdir(parents=True, exist_ok=True)
+    embedder = OpenAIEmbedder(
+        base_url=settings.embedding_base_url,
+        api_key=settings.embedding_api_key,
+        model=settings.embedding_model,
+        dimension=settings.embedding_dimension,
+    )
+
+    created = 0
+    for spec in SAMPLE_SHARED_DOCS:
+        raw_bytes = spec.content.encode("utf-8")
+        file_hash = hashlib.sha256(raw_bytes).hexdigest()
+        existing = db.scalar(
+            select(Document).where(
+                Document.owner_id == owner.id,
+                Document.file_hash == file_hash,
+            )
+        )
+        if existing is not None:
+            continue
+
+        stored_filename = f"seed-{uuid.uuid4().hex}.md"
+        (upload_dir / stored_filename).write_bytes(raw_bytes)
+        parsed = ParsedDocument(
+            pages=[ParsedPage(page_number=None, text=clean_text(spec.content))], page_count=None
+        )
+        chunks = chunk_document(
+            parsed,
+            chunk_size_tokens=settings.chunk_size_tokens,
+            chunk_overlap_tokens=settings.chunk_overlap_tokens,
+        )
+        texts = [c.content for c in chunks]
+        model_used = embedder.model_name
+        try:
+            vectors = embedder.embed_texts(texts, timeout_s=settings.embedding_timeout_seconds)
+        except EmbedderError:
+            vectors = [_deterministic_dev_vector(t, settings.embedding_dimension) for t in texts]
+            model_used = "dev-deterministic-hash"
+
+        doc = Document(
+            owner_id=owner.id,
+            title=spec.title,
+            original_filename=spec.filename,
+            stored_filename=stored_filename,
+            file_type="md",
+            file_size=len(raw_bytes),
+            file_hash=file_hash,
+            status=DocumentStatus.READY.value,
+            visibility=DocumentVisibility.SHARED.value,
+        )
+        db.add(doc)
+        db.flush()
+
+        for item, vec in zip(chunks, vectors, strict=True):
+            db.add(
+                Chunk(
+                    document_id=doc.id,
+                    chunk_index=item.chunk_index,
+                    content=item.content,
+                    page_number=item.page_number,
+                    char_start=item.char_start,
+                    char_end=item.char_end,
+                    embedding=vec,
+                    embedding_model=model_used,
+                    token_estimate=item.token_estimate,
+                )
+            )
+        created += 1
+    print(f"Shared KB docs seeded: created {created} ({len(SAMPLE_SHARED_DOCS)} starter runbooks).")
+
+
 def run_seed() -> None:
-    """Seed fake demo accounts for local development and demos."""
+    """Seed fake demo accounts and starter shared knowledge documents."""
+    settings = get_settings()
     with SessionLocal() as db:
-        seed_users(db)
+        users = seed_users(db)
+        seed_shared_knowledge(db, owner=users["admin@example.com"], settings=settings)
         db.commit()
 
 
