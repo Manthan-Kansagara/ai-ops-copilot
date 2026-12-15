@@ -1,3 +1,4 @@
+import contextlib
 import threading
 import time
 import uuid
@@ -32,6 +33,7 @@ class SlidingWindowRateLimiter:
         self._clock = clock
         self._wall_clock = wall_clock
         self._events: dict[str, deque[float]] = defaultdict(deque)
+        self._redis_keys: set[str] = set()
         self._lock = threading.Lock()
         self._redis: Any | None = redis_client
         if self._redis is None and redis_url.strip():
@@ -60,6 +62,8 @@ class SlidingWindowRateLimiter:
             write_pipe.zadd(redis_key, {member: now_ms})
             write_pipe.expire(redis_key, self._window_seconds + 1)
             write_pipe.execute()
+            with self._lock:
+                self._redis_keys.add(redis_key)
             return True
         except AppError:
             raise
@@ -90,6 +94,11 @@ class SlidingWindowRateLimiter:
             timestamps.append(now)
 
     def reset(self) -> None:
-        """Clear all recorded in-process rate-limit windows (useful in tests)."""
+        """Clear all recorded in-process and Redis rate-limit windows (useful in tests)."""
         with self._lock:
             self._events.clear()
+            redis_keys = list(self._redis_keys)
+            self._redis_keys.clear()
+        if self._redis is not None and redis_keys:
+            with contextlib.suppress(RedisError):
+                self._redis.delete(*redis_keys)
