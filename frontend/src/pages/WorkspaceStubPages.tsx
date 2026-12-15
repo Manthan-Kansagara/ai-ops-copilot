@@ -1,4 +1,4 @@
-import { BarChart3, ShieldCheck } from "lucide-react";
+import { BarChart3 } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import {
@@ -13,7 +13,7 @@ interface SectionMeta {
   title: string;
   subtitle: string;
   sliceLabel: string;
-  icon: typeof ShieldCheck;
+  icon: typeof BarChart3;
   details: string[];
 }
 
@@ -53,25 +53,6 @@ function WorkspaceSection({ meta }: { meta: SectionMeta }) {
         </CardContent>
       </Card>
     </div>
-  );
-}
-
-export function ApprovalsPage() {
-  return (
-    <WorkspaceSection
-      meta={{
-        title: "Agent Approvals",
-        subtitle:
-          "LangGraph PostgresSaver human-in-the-loop review and embedded MCP tools.",
-        sliceLabel: "Scheduled: Slice 4",
-        icon: ShieldCheck,
-        details: [
-          "Trigger AI copilot runs on service tickets and pause at awaiting_approval",
-          "Enforce no self-approval, reviewer/admin thresholds, and edited payload validation",
-          "Execute approved public replies via FastMCP (/mcp) with append-only audit logs",
-        ],
-      }}
-    />
   );
 }
 

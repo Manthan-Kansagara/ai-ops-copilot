@@ -169,3 +169,83 @@ export interface TicketDashboardStatsResponse {
   by_category: Record<string, number>;
   created_last_14_days: Array<{ date: string; count: number }>;
 }
+
+export type RunState =
+  | "received"
+  | "classified"
+  | "gathering"
+  | "proposed"
+  | "awaiting_approval"
+  | "approved"
+  | "rejected"
+  | "executing"
+  | "completed"
+  | "failed"
+  | "needs_manual_review";
+
+export interface ToolCallResponse {
+  id: string;
+  run_id: string;
+  tool_name: string;
+  input: Record<string, unknown>;
+  output: Record<string, unknown> | null;
+  status: string;
+  error_message: string | null;
+  duration_ms: number | null;
+  attempt: number;
+  created_at: string;
+}
+
+export interface ApprovalResponse {
+  id: string;
+  run_id: string;
+  reviewer_id: string;
+  decision: string;
+  comment: string | null;
+  edited_action: Record<string, unknown> | null;
+  decided_at: string;
+}
+
+export interface ExecutionResponse {
+  id: string;
+  run_id: string;
+  action_type: string;
+  payload: Record<string, unknown>;
+  execution_key: string;
+  status: string;
+  result: Record<string, unknown> | null;
+  executed_at: string;
+}
+
+export interface RunSummaryResponse {
+  id: string;
+  requester_id: string;
+  ticket_id: string | null;
+  input_text: string;
+  state: RunState;
+  classification: Record<string, unknown> | null;
+  proposed_action: Record<string, unknown> | null;
+  final_action: Record<string, unknown> | null;
+  idempotency_key: string;
+  failure_reason: string | null;
+  completed_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface RunDetailResponse extends RunSummaryResponse {
+  gathered_context: Record<string, unknown> | null;
+  tool_calls: ToolCallResponse[];
+  approval: ApprovalResponse | null;
+  execution: ExecutionResponse | null;
+}
+
+export interface AuditLogResponse {
+  id: string;
+  run_id: string;
+  actor_type: "system" | "model" | "user";
+  actor_id: string | null;
+  event: string;
+  details: Record<string, unknown>;
+  created_at: string;
+}

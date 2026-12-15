@@ -1,6 +1,7 @@
 import {
   AlertTriangle,
   BookOpen,
+  Bot,
   CheckCircle2,
   Clock,
   Download,
@@ -13,6 +14,7 @@ import {
   UserCheck,
 } from "lucide-react";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { Link } from "react-router-dom";
 
 import { ApiError } from "@/api/client";
 import { downloadTicketsCsv, type TicketFilters } from "@/api/tickets";
@@ -36,6 +38,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { useAuth } from "@/hooks/useAuth";
+import { useCreateRun } from "@/hooks/useRuns";
 import {
   useAddTicketComment,
   useCreateTicket,
@@ -344,11 +347,31 @@ function TicketDetailPanel({
   const [commentBody, setCommentBody] = useState("");
   const [isInternal, setIsInternal] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [copilotRunId, setCopilotRunId] = useState<string | null>(null);
 
   const commentsQuery = useTicketComments(ticket.id);
   const activityQuery = useTicketActivity(ticket.id);
   const updateMutation = useUpdateTicket(ticket.id);
   const commentMutation = useAddTicketComment(ticket.id);
+  const createRunMutation = useCreateRun();
+
+  async function handleRunCopilot() {
+    setActionError(null);
+    setCopilotRunId(null);
+    try {
+      const run = await createRunMutation.mutateAsync({
+        input_text: `${ticket.title}\n${ticket.description}`,
+        ticket_id: ticket.id,
+      });
+      setCopilotRunId(run.id);
+    } catch (err) {
+      setActionError(
+        err instanceof ApiError
+          ? err.message
+          : "Failed to trigger AI Copilot run.",
+      );
+    }
+  }
 
   async function applyUpdate(patch: {
     status?: TicketStatus;
@@ -449,7 +472,39 @@ function TicketDetailPanel({
               Close Ticket
             </Button>
           )}
+          {ticket.status !== "closed" && (
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={createRunMutation.isPending}
+              onClick={() => void handleRunCopilot()}
+            >
+              <Bot className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>
+                {createRunMutation.isPending
+                  ? "Starting Copilot..."
+                  : "Run AI Copilot"}
+              </span>
+            </Button>
+          )}
         </div>
+        {copilotRunId && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-primary/30 bg-primary/5 px-3 py-2 text-xs">
+            <span>
+              AI Copilot run{" "}
+              <span className="font-mono">{copilotRunId.slice(0, 8)}</span> is
+              queued for review.
+            </span>
+            {isReviewer && (
+              <Link
+                to="/approvals"
+                className="font-medium text-primary underline underline-offset-4"
+              >
+                Open Approvals
+              </Link>
+            )}
+          </div>
+        )}
       </CardHeader>
 
       <Separator />
@@ -741,7 +796,11 @@ export function TicketsPage() {
         </Card>
 
         {activeTicket ? (
-          <TicketDetailPanel ticket={activeTicket} nowMs={nowMs} />
+          <TicketDetailPanel
+            key={activeTicket.id}
+            ticket={activeTicket}
+            nowMs={nowMs}
+          />
         ) : (
           <Card>
             <CardContent className="p-8 text-center text-sm text-muted-foreground">

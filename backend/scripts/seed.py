@@ -24,6 +24,7 @@ from app.models.ticket import (
     TicketStatus,
 )
 from app.models.user import User, UserRole
+from app.models.workflow import AgentAuditLog, AgentRun, AuditActorType, RunState
 from app.services.chunker_service import chunk_document
 from app.services.parser_service import ParsedDocument, ParsedPage, clean_text
 
@@ -332,13 +333,80 @@ def seed_sample_tickets(
     print(f"Service tickets seeded: created {len(specs)} sample tickets.")
 
 
+def seed_sample_agent_run(
+    db: Session,
+    *,
+    users: dict[str, User],
+) -> None:
+    """Seed one awaiting_approval workflow run linked to a sample service ticket."""
+    if db.scalar(select(AgentRun.id).limit(1)) is not None:
+        print("Agent runs already seeded.")
+        return
+
+    priya = users["priya@example.com"]
+    ticket = db.scalar(select(ServiceTicket).where(ServiceTicket.created_by == priya.id).limit(1))
+    run = AgentRun(
+        requester_id=priya.id,
+        ticket_id=ticket.id if ticket else None,
+        input_text="SSO login fails with ERR-5042 on Windows laptop; draft public fix reply.",
+        state=RunState.AWAITING_APPROVAL.value,
+        classification={
+            "category": "account_access",
+            "urgency": "urgent",
+            "confidence": 0.94,
+            "rationale": "Corporate SSO blocked by ERR-5042 token clock skew.",
+        },
+        gathered_context={
+            "reasoning": "Searched shared runbooks for ERR-5042 remediation.",
+            "evidence": [
+                {
+                    "tool_name": "search_knowledge_base",
+                    "output": {
+                        "source": "live_shared_rag",
+                        "summary": "ERR-5042 occurs when device clock skew > 180s. Resync NTP.",
+                    },
+                }
+            ],
+            "denied_calls": [],
+            "truncated": False,
+        },
+        proposed_action={
+            "action_type": "send_reply_draft",
+            "arguments": {
+                "request_id": str(ticket.id) if ticket else "TICKET-DEMO",
+                "text": (
+                    "Hi Priya, ERR-5042 is caused by device clock drift over 180 seconds. "
+                    "Please resync your Windows NTP clock, clear cookies, and retry SSO."
+                ),
+            },
+            "rationale": "Incident Runbook directly prescribes NTP clock resync for ERR-5042.",
+            "evidence_used": ["search_knowledge_base"],
+            "requires_admin_approval": False,
+        },
+        idempotency_key="seed-demo-run-001",
+    )
+    db.add(run)
+    db.flush()
+    db.add(
+        AgentAuditLog(
+            run_id=run.id,
+            actor_type=AuditActorType.SYSTEM.value,
+            actor_id=priya.id,
+            event="run_created",
+            details={"state": RunState.AWAITING_APPROVAL.value, "seeded": True},
+        )
+    )
+    print("Agent runs seeded: created 1 awaiting_approval sample run.")
+
+
 def run_seed() -> None:
-    """Seed fake demo accounts, shared knowledge docs, and starter tickets."""
+    """Seed fake demo accounts, shared knowledge docs, starter tickets, and sample agent run."""
     settings = get_settings()
     with SessionLocal() as db:
         users = seed_users(db)
         seed_shared_knowledge(db, owner=users["admin@example.com"], settings=settings)
         seed_sample_tickets(db, users=users)
+        seed_sample_agent_run(db, users=users)
         db.commit()
 
 

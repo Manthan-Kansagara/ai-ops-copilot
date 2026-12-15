@@ -13,6 +13,7 @@ from app.api.auth import auth_rate_limiter, refresh_rate_limiter
 from app.api.conversations import ask_rate_limiter
 from app.api.deps import get_embedder, get_llm_client, get_session_factory
 from app.api.documents import upload_rate_limiter
+from app.api.runs import run_rate_limiter
 from app.api.tickets import triage_rate_limiter
 from app.core.config import Settings, get_settings
 from app.core.security import create_access_token, hash_password
@@ -24,6 +25,7 @@ from app.main import create_app
 from app.models.chunk import EMBEDDING_DIMENSION
 from app.models.user import User, UserRole
 from app.schemas.qa import LLMAnswerPayload
+from app.services.langgraph_workflow import reset_memory_checkpointer
 
 TEST_DATABASE_URL = os.getenv(
     "TEST_DATABASE_URL",
@@ -77,15 +79,20 @@ class FakeLLMClient:
         self,
         *,
         canned_payload: BaseModel | None = None,
+        responses: list[BaseModel | Exception] | None = None,
         fail_with: str | None = None,
     ) -> None:
-        self.canned_payload = canned_payload or LLMAnswerPayload(
+        self.canned_payload: BaseModel = canned_payload or LLMAnswerPayload(
             answer="Employees receive 20 paid vacation days per year [1].",
             used_sources=[1],
             can_answer=True,
         )
+        self._responses = list(responses) if responses is not None else []
         self.fail_with = fail_with
         self.calls: list[dict[str, object]] = []
+
+    def queue_responses(self, *items: BaseModel | Exception) -> None:
+        self._responses.extend(items)
 
     def generate(
         self,
@@ -103,11 +110,19 @@ class FakeLLMClient:
                 "timeout_s": timeout_s,
             }
         )
-        if self.fail_with is not None:
+        if self._responses:
+            nxt = self._responses.pop(0)
+            if isinstance(nxt, Exception):
+                raise nxt
+            payload_obj = nxt
+        elif self.fail_with is not None:
             raise LLMUnavailableError(self.fail_with)
-        content = self.canned_payload.model_dump_json()
+        else:
+            payload_obj = self.canned_payload
+
+        content = payload_obj.model_dump_json()
         parsed = (
-            response_schema.model_validate(self.canned_payload.model_dump())
+            response_schema.model_validate(payload_obj.model_dump())
             if response_schema is not None
             else None
         )
@@ -151,16 +166,19 @@ def test_engine() -> Generator[Engine, None, None]:
 
 @pytest.fixture(autouse=True)
 def reset_rate_limiters() -> Generator[None, None, None]:
+    reset_memory_checkpointer()
     limiters = (
         auth_rate_limiter,
         refresh_rate_limiter,
         ask_rate_limiter,
         upload_rate_limiter,
         triage_rate_limiter,
+        run_rate_limiter,
     )
     for limiter in limiters:
         limiter.reset()
     yield
+    reset_memory_checkpointer()
     for limiter in limiters:
         limiter.reset()
 

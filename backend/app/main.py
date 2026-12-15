@@ -4,11 +4,13 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.api.audit import router as audit_router
 from app.api.auth import router as auth_router
 from app.api.conversations import router as conversations_router
 from app.api.documents import router as documents_router
 from app.api.health import health_router, root_router
 from app.api.knowledge import router as knowledge_router
+from app.api.runs import router as runs_router
 from app.api.tickets import router as tickets_router
 from app.core.config import Settings, get_settings, validate_startup_settings
 from app.core.errors import register_exception_handlers
@@ -18,6 +20,8 @@ from app.core.security_headers import (
     make_body_size_middleware,
     make_security_headers_middleware,
 )
+from app.mcp.server import create_mcp_server
+from app.services.langgraph_workflow import ensure_postgres_checkpointer_setup
 
 logger = get_logger("app.main")
 
@@ -30,9 +34,18 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     if configure_langsmith(app_settings):
         logger.info("langsmith_tracing_enabled project=%s", app_settings.langchain_project)
 
+    mcp_server = create_mcp_server(settings=app_settings)
+    mcp_http_app = mcp_server.streamable_http_app()
+
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
-        yield
+        if app_settings.app_env.lower() != "test":
+            try:
+                ensure_postgres_checkpointer_setup(app_settings)
+            except Exception as exc:
+                logger.warning("checkpointer_startup_setup_skipped err=%s", type(exc).__name__)
+        async with mcp_server.session_manager.run():
+            yield
 
     application = FastAPI(
         title=app_settings.app_name,
@@ -66,6 +79,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.include_router(conversations_router, prefix="/api/v1")
     application.include_router(knowledge_router, prefix="/api/v1")
     application.include_router(tickets_router, prefix="/api/v1")
+    application.include_router(runs_router, prefix="/api/v1")
+    application.include_router(audit_router, prefix="/api/v1")
+    application.mount("/mcp", mcp_http_app)
 
     return application
 

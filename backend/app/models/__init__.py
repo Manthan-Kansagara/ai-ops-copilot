@@ -15,19 +15,40 @@ from app.models.ticket import (
     TicketStatus,
 )
 from app.models.user import User, UserRole
+from app.models.workflow import (
+    AgentApproval,
+    AgentAuditLog,
+    AgentExecution,
+    AgentRun,
+    AgentToolCall,
+    ApprovalDecision,
+    AuditActorType,
+    ExecutionStatus,
+    RunState,
+    ToolCallStatus,
+)
 
 __all__ = [
+    "AgentApproval",
+    "AgentAuditLog",
+    "AgentExecution",
+    "AgentRun",
+    "AgentToolCall",
+    "ApprovalDecision",
+    "AuditActorType",
     "Chunk",
     "Conversation",
     "Document",
     "DocumentStatus",
     "DocumentVisibility",
     "EvalRun",
+    "ExecutionStatus",
     "Feedback",
     "FeedbackRating",
     "Message",
     "MessageRole",
     "RefreshToken",
+    "RunState",
     "ServiceTicket",
     "TicketActivity",
     "TicketActivityAction",
@@ -35,6 +56,7 @@ __all__ = [
     "TicketComment",
     "TicketPriority",
     "TicketStatus",
+    "ToolCallStatus",
     "User",
     "UserRole",
 ]
