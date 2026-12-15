@@ -1,16 +1,30 @@
 # AI Ops Copilot
 
-Unified full-stack operations platform uniting multi-user service ticketing and SLA tracking, a hybrid-search RAG knowledge base, a human-approved LangGraph workflow agent with an embedded FastMCP server, and an operations/eval analytics dashboard in one deployable monorepo.
+[![CI](https://github.com/Manthan-Kansagara/ai-ops-copilot/actions/workflows/ci.yml/badge.svg)](https://github.com/Manthan-Kansagara/ai-ops-copilot/actions/workflows/ci.yml)
 
-- **Deployment:** Ready for Render (Docker web service + PostgreSQL/pgvector + Redis) and Vercel (React SPA + `/api/*` and `/mcp` rewrites); local stack runs via Docker Compose + FastAPI + Vite.
+Unified full-stack operations platform uniting multi-user service ticketing and SLA tracking, hybrid-search RAG knowledge Q&A, a human-approved LangGraph workflow agent with an embedded FastMCP server, and an operations/eval analytics dashboard in one deployment.
+
+## Live Demo
+
+- **Web App (Vercel):** https://ai-ops-copilot-xi.vercel.app/
+- **API & Swagger Docs (Render):** https://ai-ops-copilot-1.onrender.com/docs (Health: `https://ai-ops-copilot-1.onrender.com/api/v1/health`)
+
+> **Cold-start note:** The backend runs on Render's free tier and PostgreSQL runs on Neon's free tier. If the app has been idle for 15+ minutes, the first request can take ~30–60 seconds while the server wakes up.
+
+## Background & Architecture Evolution
+
+Evolved from four standalone repositories—[Service Desk](https://github.com/Manthan-Kansagara/service-desk), [RAG Knowledge Assistant](https://github.com/Manthan-Kansagara/rag-knowledge-assistant), [Human-Approved Workflow Agent](https://github.com/Manthan-Kansagara/approval-agent), and [Operations MCP Server](https://github.com/Manthan-Kansagara/ops-mcp-server)—built in three stages:
+1. Built three standalone web apps, each solving one problem (ticketing, cited document Q&A, and human-approved actions).
+2. Connected them locally via the standalone `ops-mcp-server` bridge.
+3. Consolidated everything into this single deployment (`ai-ops-copilot`) after cross-service cold starts and duplicate logins across four free-tier services proved slow and fragile.
 
 ## Key Features
 
 - **Unified Auth & RBAC (`user`, `reviewer`, `admin`):** Argon2id password hashing, 30-minute in-memory JWT access tokens, and rotating `httpOnly` refresh cookies with single-use reuse family revocation.
-- **Service Desk, SLA Timers & Deflection:** Priority-based SLA deadlines (`urgent` 4h, `high` 24h, `medium` 72h, `low` 120h), Overdue queue filter, `pg_trgm` fuzzy search, validated status state machine, SQL-enforced `is_internal` staff notes, pre-submission KB deflection, LLM triage suggestions (`503` fallback), Redis 30s dashboard stats cache (safe DB fallback), and formula-neutralized CSV export.
-- **Hybrid RAG Knowledge Base:** Multi-format ingestion (PDF, DOCX, TXT, MD up to 10 MB with magic-byte checks and SHA-256 deduplication), overlapping 150-token chunks, `pgvector` HNSW + computed `tsvector` GIN hybrid search merged via Reciprocal Rank Fusion (RRF), optional FlashRank ONNX reranker, Redis ingestion queue (`BackgroundTasks` fallback), two-stage abstention, and verified inline citations.
-- **Human-Approved LangGraph Agent & Embedded FastMCP (`/mcp`):** Multi-step graph (`classify -> gather -> propose -> interrupt() -> execute`) with PostgreSQL checkpoints (`PostgresSaver`), max 4 read-only tool calls per run, server-side guardrails (no self-approval, admin-only sign-off for simulated credits above `$100`, schema re-validation after edits, `SELECT ... FOR UPDATE`, idempotency keys, append-only audit trail), and a mounted FastMCP server exposing 4 read-only tools and 1 approval-gated write tool (`post_public_ticket_reply`).
-- **Operations & Eval Analytics Dashboard:** Admin telemetry page with Recharts visualizations for SLA compliance, 14-day ticket demand, RAG benchmark progression (`eval_runs`), and non-secret observability flags (Langfuse, LangSmith, Redis, FlashRank, `/mcp`).
+- **Service Desk, SLA Timers & Deflection:** Priority-based SLA deadlines (`urgent` 4h, `high` 24h, `medium` 72h, `low` 120h), Overdue queue filter, live countdown notifications on `/home`, `pg_trgm` fuzzy search, validated status state machine, SQL-enforced `is_internal` staff notes, pre-submission KB deflection, LLM triage suggestions (`503` fallback), Redis 30s dashboard stats cache (safe DB fallback), and formula-neutralized CSV export.
+- **Hybrid RAG & Internal Benchmark:** Multi-format ingestion (PDF, DOCX, TXT, MD up to 10 MB with magic-byte checks and SHA-256 deduplication), overlapping 150-token chunks, `pgvector` HNSW + computed `tsvector` GIN hybrid search merged via Reciprocal Rank Fusion (RRF), optional FlashRank ONNX reranker, Redis ingestion queue (`BackgroundTasks` fallback), two-stage abstention, and verified inline citations. On an **internal 45-question benchmark** (`35` answerable, `10` unanswerable), chunk tuning (`600 -> 150` tokens) + hybrid RRF lifted Hit Rate@5 / MRR from `0.71` (`0.7143`) to `1.00` (`1.0000`) and answer/abstain accuracy to `0.98` (`44/45`; see [docs/EVAL_RESULTS.md](docs/EVAL_RESULTS.md)).
+- **Human-Approved LangGraph Agent & Embedded FastMCP (`/mcp`):** Multi-step graph (`classify -> gather -> propose -> interrupt() -> execute`) with PostgreSQL checkpoints (`PostgresSaver`), max 4 read-only tool calls per run, server-side guardrails (no self-approval, admin-only sign-off for **simulated credits** above `$100` up to `$500`, schema re-validation after edits, `SELECT ... FOR UPDATE` row locking, idempotency keys, append-only audit trail), and a mounted FastMCP server exposing read-only lookup tools plus an approval-gated write tool (`post_public_ticket_reply`).
+- **Operations & Eval Analytics + Verification:** Admin telemetry page with Recharts visualizations for SLA compliance, 14-day ticket demand, internal RAG benchmark progression (`eval_runs`), and non-secret observability flags, covered by **99 automated tests** (**`80`** backend `pytest`, **`17`** frontend `Vitest`, **`2`** Playwright Chromium E2E) passing in GitHub Actions CI.
 
 ## Tech Stack
 
@@ -106,6 +120,8 @@ Open `http://localhost:5173`. Interactive OpenAPI docs live at `http://localhost
 | `CORS_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173` | Allowed frontend origins |
 
 ## Running Tests & Quality Checks
+
+The automated suite runs **99 tests** (`80` backend `pytest` + `17` frontend `Vitest` + `2` Playwright E2E) in GitHub Actions CI.
 
 Backend checks (`backend/`):
 ```powershell
