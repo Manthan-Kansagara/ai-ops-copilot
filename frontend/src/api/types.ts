@@ -110,3 +110,62 @@ export interface KnowledgeSearchResponse {
   citations: CitationItem[];
   latency_ms: number;
 }
+
+export type TicketCategory =
+  "hardware" | "software" | "access" | "network" | "billing" | "other";
+export type TicketPriority = "low" | "medium" | "high" | "urgent";
+export type TicketStatus = "open" | "in_progress" | "resolved" | "closed";
+
+export interface TicketResponse {
+  id: string;
+  title: string;
+  description: string;
+  category: TicketCategory;
+  priority: TicketPriority;
+  status: TicketStatus;
+  created_by: string;
+  assigned_to: string | null;
+  resolved_at: string | null;
+  due_at: string;
+  is_overdue: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface TicketCommentResponse {
+  id: string;
+  ticket_id: string;
+  author_id: string;
+  author: { id: string; full_name: string; role: string };
+  body: string;
+  is_internal: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface TicketActivityResponse {
+  id: string;
+  ticket_id: string;
+  actor_id: string;
+  actor: { id: string; full_name: string; role: string };
+  action: string;
+  details: Record<string, unknown>;
+  created_at: string;
+}
+
+export interface TriageSuggestResponse {
+  category: TicketCategory;
+  priority: TicketPriority;
+  summary: string;
+}
+
+export interface TicketDashboardStatsResponse {
+  total_tickets: number;
+  overdue_tickets: number;
+  sla_compliance_rate: number;
+  avg_resolution_hours: number | null;
+  by_status: Record<string, number>;
+  by_priority: Record<string, number>;
+  by_category: Record<string, number>;
+  created_last_14_days: Array<{ date: string; count: number }>;
+}

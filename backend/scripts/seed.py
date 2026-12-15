@@ -2,6 +2,7 @@ import hashlib
 import math
 import uuid
 from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from sqlalchemy import select
@@ -13,6 +14,15 @@ from app.db.session import SessionLocal
 from app.llm.embeddings import EmbedderError, OpenAIEmbedder
 from app.models.chunk import EMBEDDING_DIMENSION, Chunk
 from app.models.document import Document, DocumentStatus, DocumentVisibility
+from app.models.ticket import (
+    ServiceTicket,
+    TicketActivity,
+    TicketActivityAction,
+    TicketCategory,
+    TicketComment,
+    TicketPriority,
+    TicketStatus,
+)
 from app.models.user import User, UserRole
 from app.services.chunker_service import chunk_document
 from app.services.parser_service import ParsedDocument, ParsedPage, clean_text
@@ -212,12 +222,123 @@ def seed_shared_knowledge(
     print(f"Shared KB docs seeded: created {created} ({len(SAMPLE_SHARED_DOCS)} starter runbooks).")
 
 
+def seed_sample_tickets(
+    db: Session,
+    *,
+    users: dict[str, User],
+) -> None:
+    """Seed starter support tickets across SLA states when the table is empty."""
+    if db.scalar(select(ServiceTicket.id).limit(1)) is not None:
+        print("Service tickets already seeded.")
+        return
+
+    now = datetime.now(UTC)
+    priya = users["priya@example.com"]
+    sam = users["sam@example.com"]
+    reviewer = users["reviewer@example.com"]
+    admin = users["admin@example.com"]
+
+    specs = [
+        (
+            "SSO login fails with ERR-5042 on Windows laptop",
+            "After restarting, corporate SSO fails with ERR-5042 and rejects my session.",
+            TicketCategory.ACCESS.value,
+            TicketPriority.URGENT.value,
+            TicketStatus.OPEN.value,
+            priya.id,
+            None,
+            now - timedelta(hours=6),
+            None,
+        ),
+        (
+            "Delayed shipment refund for order #ORD-1042",
+            "Order #ORD-1042 arrived 7 business days late. Requesting shipping credit review.",
+            TicketCategory.BILLING.value,
+            TicketPriority.HIGH.value,
+            TicketStatus.IN_PROGRESS.value,
+            sam.id,
+            reviewer.id,
+            now - timedelta(hours=5),
+            None,
+        ),
+        (
+            "Reset MFA device after phone replacement",
+            "Upgraded phone and verified backup codes in the portal.",
+            TicketCategory.ACCESS.value,
+            TicketPriority.MEDIUM.value,
+            TicketStatus.RESOLVED.value,
+            priya.id,
+            admin.id,
+            now - timedelta(hours=20),
+            now - timedelta(hours=16),
+        ),
+        (
+            "Request dark mode PDF export option",
+            "Low priority ergonomics improvement for weekly summaries.",
+            TicketCategory.SOFTWARE.value,
+            TicketPriority.LOW.value,
+            TicketStatus.OPEN.value,
+            sam.id,
+            None,
+            now - timedelta(hours=2),
+            None,
+        ),
+    ]
+
+    for (
+        title,
+        desc,
+        category,
+        priority,
+        status_val,
+        creator_id,
+        assignee_id,
+        created_at,
+        resolved_at,
+    ) in specs:
+        ticket = ServiceTicket(
+            title=title,
+            description=desc,
+            category=category,
+            priority=priority,
+            status=status_val,
+            created_by=creator_id,
+            assigned_to=assignee_id,
+            created_at=created_at,
+            updated_at=created_at,
+            resolved_at=resolved_at,
+        )
+        db.add(ticket)
+        db.flush()
+        db.add(
+            TicketActivity(
+                ticket_id=ticket.id,
+                actor_id=creator_id,
+                action=TicketActivityAction.CREATED.value,
+                details={"title": title, "priority": priority, "status": status_val},
+                created_at=created_at,
+                updated_at=created_at,
+            )
+        )
+        if assignee_id is not None:
+            db.add(
+                TicketComment(
+                    ticket_id=ticket.id,
+                    author_id=assignee_id,
+                    body="Internal triage check: verifying policy SLA and customer history.",
+                    is_internal=True,
+                )
+            )
+    print(f"Service tickets seeded: created {len(specs)} sample tickets.")
+
+
 def run_seed() -> None:
-    """Seed fake demo accounts and starter shared knowledge documents."""
+    """Seed fake demo accounts, shared knowledge docs, and starter tickets."""
     settings = get_settings()
     with SessionLocal() as db:
         users = seed_users(db)
         seed_shared_knowledge(db, owner=users["admin@example.com"], settings=settings)
+        seed_sample_tickets(db, users=users)
         db.commit()
 
 

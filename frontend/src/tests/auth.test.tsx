@@ -9,11 +9,8 @@ import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { AuthProvider } from "@/hooks/useAuth";
 import { LoginPage } from "@/pages/LoginPage";
 import { RegisterPage } from "@/pages/RegisterPage";
-import {
-  AnalyticsPage,
-  ApprovalsPage,
-  TicketsPage,
-} from "@/pages/WorkspaceStubPages";
+import { TicketsPage } from "@/pages/TicketsPage";
+import { AnalyticsPage, ApprovalsPage } from "@/pages/WorkspaceStubPages";
 
 function renderApp(initialRoute = "/login") {
   const queryClient = new QueryClient({

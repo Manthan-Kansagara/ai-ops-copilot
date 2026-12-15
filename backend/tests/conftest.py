@@ -13,6 +13,7 @@ from app.api.auth import auth_rate_limiter, refresh_rate_limiter
 from app.api.conversations import ask_rate_limiter
 from app.api.deps import get_embedder, get_llm_client, get_session_factory
 from app.api.documents import upload_rate_limiter
+from app.api.tickets import triage_rate_limiter
 from app.core.config import Settings, get_settings
 from app.core.security import create_access_token, hash_password
 from app.db.base import Base
@@ -75,7 +76,7 @@ class FakeLLMClient:
     def __init__(
         self,
         *,
-        canned_payload: LLMAnswerPayload | None = None,
+        canned_payload: BaseModel | None = None,
         fail_with: str | None = None,
     ) -> None:
         self.canned_payload = canned_payload or LLMAnswerPayload(
@@ -150,20 +151,17 @@ def test_engine() -> Generator[Engine, None, None]:
 
 @pytest.fixture(autouse=True)
 def reset_rate_limiters() -> Generator[None, None, None]:
-    for limiter in (
+    limiters = (
         auth_rate_limiter,
         refresh_rate_limiter,
         ask_rate_limiter,
         upload_rate_limiter,
-    ):
+        triage_rate_limiter,
+    )
+    for limiter in limiters:
         limiter.reset()
     yield
-    for limiter in (
-        auth_rate_limiter,
-        refresh_rate_limiter,
-        ask_rate_limiter,
-        upload_rate_limiter,
-    ):
+    for limiter in limiters:
         limiter.reset()
 
 

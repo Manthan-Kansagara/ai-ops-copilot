@@ -7,11 +7,8 @@ import { AuthProvider } from "@/hooks/useAuth";
 import { KnowledgePage } from "@/pages/KnowledgePage";
 import { LoginPage } from "@/pages/LoginPage";
 import { RegisterPage } from "@/pages/RegisterPage";
-import {
-  AnalyticsPage,
-  ApprovalsPage,
-  TicketsPage,
-} from "@/pages/WorkspaceStubPages";
+import { TicketsPage } from "@/pages/TicketsPage";
+import { AnalyticsPage, ApprovalsPage } from "@/pages/WorkspaceStubPages";
 
 const queryClient = new QueryClient({
   defaultOptions: {

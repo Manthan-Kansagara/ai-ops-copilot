@@ -1,4 +1,4 @@
-import { BarChart3, ShieldCheck, Ticket } from "lucide-react";
+import { BarChart3, ShieldCheck } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import {
@@ -13,7 +13,7 @@ interface SectionMeta {
   title: string;
   subtitle: string;
   sliceLabel: string;
-  icon: typeof Ticket;
+  icon: typeof ShieldCheck;
   details: string[];
 }
 
@@ -40,8 +40,8 @@ function WorkspaceSection({ meta }: { meta: SectionMeta }) {
         <CardHeader>
           <CardTitle className="text-base">Module Scope</CardTitle>
           <CardDescription>
-            Authentication, role checks, and Knowledge Base RAG are active. This
-            workspace view will connect in the upcoming slice.
+            Authentication, Knowledge Base RAG, and Service Tickets are active.
+            This workspace view will connect in the upcoming slice.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -53,25 +53,6 @@ function WorkspaceSection({ meta }: { meta: SectionMeta }) {
         </CardContent>
       </Card>
     </div>
-  );
-}
-
-export function TicketsPage() {
-  return (
-    <WorkspaceSection
-      meta={{
-        title: "Service Tickets",
-        subtitle:
-          "Priority SLA queues, ticket deflection, and public/internal collaboration.",
-        sliceLabel: "Scheduled: Slice 3",
-        icon: Ticket,
-        details: [
-          "Priority-based SLA countdown badges (4h, 24h, 72h, 120h) and overdue filters",
-          "Instant Knowledge Base deflection check before opening a new request",
-          "Admin triage suggestions, internal-only notes, and sanitized CSV export",
-        ],
-      }}
-    />
   );
 }
 

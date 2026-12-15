@@ -6,6 +6,7 @@ from fastapi import Depends, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
+from app.core.cache import DashboardStatsCache
 from app.core.config import Settings, get_settings
 from app.core.errors import AppError
 from app.core.observability import build_tracing_recorder
@@ -134,3 +135,10 @@ def get_llm_client(settings: Annotated[Settings, Depends(get_settings)]) -> LLMC
 def get_reranker(settings: Annotated[Settings, Depends(get_settings)]) -> Reranker:
     """Build the configured cross-encoder reranker (FlashRank or NoOp)."""
     return build_reranker(settings)
+
+
+def get_dashboard_cache(
+    settings: Annotated[Settings, Depends(get_settings)],
+) -> DashboardStatsCache:
+    """Build the optional Redis cache for ticket dashboard statistics."""
+    return DashboardStatsCache.from_settings(settings)
