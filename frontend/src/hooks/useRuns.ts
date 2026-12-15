@@ -11,12 +11,12 @@ import {
 import type { RunState } from "@/api/types";
 import { useAuth } from "@/hooks/useAuth";
 
-export function useRuns(state?: RunState) {
+export function useRuns(state?: RunState, enabled = true) {
   const { token } = useAuth();
   return useQuery({
     queryKey: ["runs", state ?? "all"],
     queryFn: () => listRuns(token ?? "", state),
-    enabled: Boolean(token),
+    enabled: Boolean(token) && enabled,
   });
 }
 

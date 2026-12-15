@@ -1,8 +1,9 @@
-import { Moon, Sparkles, Sun } from "lucide-react";
+import { ArrowRight, Eye, EyeOff, UserPlus } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
 import { ApiError } from "@/api/client";
+import { AuthShowcaseLayout } from "@/components/AuthShowcaseLayout";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -15,16 +16,15 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/hooks/useAuth";
-import { useTheme } from "@/hooks/useTheme";
 
 export function RegisterPage() {
   const { register } = useAuth();
-  const { isDark, toggleTheme } = useTheme();
   const navigate = useNavigate();
 
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -68,34 +68,17 @@ export function RegisterPage() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-background p-4">
-      <div className="mb-4 flex w-full max-w-md items-center justify-between">
-        <div className="flex items-center gap-2">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-            <Sparkles className="h-4 w-4" aria-hidden="true" />
+    <AuthShowcaseLayout>
+      <Card className="w-full border-border/80 bg-card/85 shadow-xl shadow-indigo-500/5 backdrop-blur-xl dark:shadow-black/40">
+        <CardHeader className="space-y-1.5">
+          <div className="flex items-center justify-between">
+            <CardTitle className="text-xl font-semibold">
+              Create account
+            </CardTitle>
+            <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-accent text-accent-foreground">
+              <UserPlus className="h-3.5 w-3.5" aria-hidden="true" />
+            </span>
           </div>
-          <span className="text-sm font-semibold text-foreground">
-            AI Ops Copilot
-          </span>
-        </div>
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={toggleTheme}
-          aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
-        >
-          {isDark ? (
-            <Sun className="h-4 w-4" aria-hidden="true" />
-          ) : (
-            <Moon className="h-4 w-4" aria-hidden="true" />
-          )}
-          <span>{isDark ? "Light" : "Dark"}</span>
-        </Button>
-      </div>
-
-      <Card className="w-full max-w-md">
-        <CardHeader>
-          <CardTitle className="text-xl">Create account</CardTitle>
           <CardDescription>
             Register as a requester to submit tickets and search the knowledge
             base.
@@ -105,7 +88,7 @@ export function RegisterPage() {
           {errorMessage && (
             <div
               role="alert"
-              className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+              className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
             >
               {errorMessage}
             </div>
@@ -121,6 +104,7 @@ export function RegisterPage() {
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 placeholder="Priya Sharma"
+                className="bg-background/70"
                 required
               />
             </div>
@@ -134,29 +118,54 @@ export function RegisterPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="priya@example.com"
+                className="bg-background/70"
                 required
               />
             </div>
 
             <div className="space-y-1.5">
               <Label htmlFor="register-password">Password</Label>
-              <Input
-                id="register-password"
-                type="password"
-                autoComplete="new-password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Minimum 8 characters"
-                required
-              />
+              <div className="relative">
+                <Input
+                  id="register-password"
+                  type={showPassword ? "text" : "password"}
+                  autoComplete="new-password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Minimum 8 characters"
+                  className="bg-background/70 pr-10"
+                  required
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  className="absolute inset-y-0 right-0 flex items-center px-3 text-muted-foreground transition-colors hover:text-foreground"
+                >
+                  {showPassword ? (
+                    <EyeOff className="h-4 w-4" aria-hidden="true" />
+                  ) : (
+                    <Eye className="h-4 w-4" aria-hidden="true" />
+                  )}
+                </button>
+              </div>
             </div>
 
-            <Button type="submit" className="w-full" disabled={isSubmitting}>
-              {isSubmitting ? "Creating account..." : "Create account"}
+            <Button
+              type="submit"
+              className="w-full gap-2 bg-gradient-to-r from-indigo-600 to-primary text-white shadow-md shadow-indigo-500/20 transition-all hover:brightness-110 dark:from-indigo-500 dark:to-cyan-500"
+              disabled={isSubmitting}
+            >
+              <span>
+                {isSubmitting ? "Creating account..." : "Create account"}
+              </span>
+              {!isSubmitting && (
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              )}
             </Button>
           </form>
         </CardContent>
-        <CardFooter className="justify-center border-t border-border pt-4">
+        <CardFooter className="justify-center border-t border-border/80 pt-4">
           <p className="text-sm text-muted-foreground">
             Already have an account?{" "}
             <Link
@@ -168,6 +177,6 @@ export function RegisterPage() {
           </p>
         </CardFooter>
       </Card>
-    </div>
+    </AuthShowcaseLayout>
   );
 }

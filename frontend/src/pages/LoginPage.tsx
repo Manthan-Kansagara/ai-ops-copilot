@@ -1,8 +1,9 @@
-import { Moon, Sparkles, Sun } from "lucide-react";
+import { ArrowRight, Eye, EyeOff, Lock } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 
 import { ApiError } from "@/api/client";
+import { AuthShowcaseLayout } from "@/components/AuthShowcaseLayout";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -15,7 +16,6 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/hooks/useAuth";
-import { useTheme } from "@/hooks/useTheme";
 
 interface DemoAccount {
   label: string;
@@ -55,12 +55,12 @@ function getDemoAccounts(): DemoAccount[] {
 
 export function LoginPage() {
   const { login } = useAuth();
-  const { isDark, toggleTheme } = useTheme();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -84,7 +84,7 @@ export function LoginPage() {
     setIsSubmitting(true);
     try {
       await login({ email: trimmedEmail, password });
-      navigate("/tickets", { replace: true });
+      navigate("/home", { replace: true });
     } catch (err) {
       if (err instanceof ApiError) {
         setErrorMessage(err.message);
@@ -97,44 +97,26 @@ export function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-background p-4">
-      <div className="mb-4 flex w-full max-w-md items-center justify-between">
-        <div className="flex items-center gap-2">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-            <Sparkles className="h-4 w-4" aria-hidden="true" />
+    <AuthShowcaseLayout>
+      <Card className="w-full border-border/80 bg-card/85 shadow-xl shadow-indigo-500/5 backdrop-blur-xl dark:shadow-black/40">
+        <CardHeader className="space-y-1.5">
+          <div className="flex items-center justify-between">
+            <CardTitle className="text-xl font-semibold">
+              Welcome back
+            </CardTitle>
+            <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-accent text-accent-foreground">
+              <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+            </span>
           </div>
-          <span className="text-sm font-semibold text-foreground">
-            AI Ops Copilot
-          </span>
-        </div>
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={toggleTheme}
-          aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
-        >
-          {isDark ? (
-            <Sun className="h-4 w-4" aria-hidden="true" />
-          ) : (
-            <Moon className="h-4 w-4" aria-hidden="true" />
-          )}
-          <span>{isDark ? "Light" : "Dark"}</span>
-        </Button>
-      </div>
-
-      <Card className="w-full max-w-md">
-        <CardHeader>
-          <CardTitle className="text-xl">Sign in</CardTitle>
           <CardDescription>
-            Access tickets, hybrid knowledge search, and human-approved AI
-            workflows.
+            Sign in to manage tickets, hybrid KB Q&amp;A, and human approvals.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           {justRegistered && (
             <div
               role="status"
-              className="rounded-md border border-border bg-accent px-3 py-2 text-sm text-accent-foreground"
+              className="rounded-lg border border-border bg-accent/80 px-3 py-2 text-sm text-accent-foreground"
             >
               Account created. Sign in with your email and password.
             </div>
@@ -143,7 +125,7 @@ export function LoginPage() {
           {errorMessage && (
             <div
               role="alert"
-              className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+              className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
             >
               {errorMessage}
             </div>
@@ -159,37 +141,61 @@ export function LoginPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@example.com"
+                className="bg-background/70"
                 required
               />
             </div>
 
             <div className="space-y-1.5">
               <Label htmlFor="login-password">Password</Label>
-              <Input
-                id="login-password"
-                type="password"
-                autoComplete="current-password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Enter your password"
-                required
-              />
+              <div className="relative">
+                <Input
+                  id="login-password"
+                  type={showPassword ? "text" : "password"}
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Enter your password"
+                  className="bg-background/70 pr-10"
+                  required
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  className="absolute inset-y-0 right-0 flex items-center px-3 text-muted-foreground transition-colors hover:text-foreground"
+                >
+                  {showPassword ? (
+                    <EyeOff className="h-4 w-4" aria-hidden="true" />
+                  ) : (
+                    <Eye className="h-4 w-4" aria-hidden="true" />
+                  )}
+                </button>
+              </div>
             </div>
 
-            <Button type="submit" className="w-full" disabled={isSubmitting}>
-              {isSubmitting ? "Signing in..." : "Sign in"}
+            <Button
+              type="submit"
+              className="w-full gap-2 bg-gradient-to-r from-indigo-600 to-primary text-white shadow-md shadow-indigo-500/20 transition-all hover:brightness-110 dark:from-indigo-500 dark:to-cyan-500"
+              disabled={isSubmitting}
+            >
+              <span>{isSubmitting ? "Signing in..." : "Sign in"}</span>
+              {!isSubmitting && (
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              )}
             </Button>
           </form>
 
           {demoAccounts.length > 0 && (
-            <div className="space-y-2 border-t border-border pt-3">
+            <div className="space-y-2 border-t border-border/80 pt-3">
               <p className="text-xs font-medium text-muted-foreground">
-                Fill demo credentials
+                Quick-fill demo role
               </p>
               <div className="flex flex-wrap gap-2">
                 {demoAccounts.map((account) => (
                   <Button
                     key={account.label}
+                    type="button"
                     variant="outline"
                     size="sm"
                     onClick={() => {
@@ -205,7 +211,7 @@ export function LoginPage() {
             </div>
           )}
         </CardContent>
-        <CardFooter className="justify-center border-t border-border pt-4">
+        <CardFooter className="justify-center border-t border-border/80 pt-4">
           <p className="text-sm text-muted-foreground">
             New user?{" "}
             <Link
@@ -217,6 +223,6 @@ export function LoginPage() {
           </p>
         </CardFooter>
       </Card>
-    </div>
+    </AuthShowcaseLayout>
   );
 }

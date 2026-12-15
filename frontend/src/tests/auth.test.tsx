@@ -9,6 +9,7 @@ import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { AuthProvider } from "@/hooks/useAuth";
 import { AnalyticsPage } from "@/pages/AnalyticsPage";
 import { ApprovalsPage } from "@/pages/ApprovalsPage";
+import { HomePage } from "@/pages/HomePage";
 import { LoginPage } from "@/pages/LoginPage";
 import { RegisterPage } from "@/pages/RegisterPage";
 import { TicketsPage } from "@/pages/TicketsPage";
@@ -24,6 +25,16 @@ function renderApp(initialRoute = "/login") {
           <Routes>
             <Route path="/login" element={<LoginPage />} />
             <Route path="/register" element={<RegisterPage />} />
+            <Route
+              path="/home"
+              element={
+                <ProtectedRoute>
+                  <AppShell>
+                    <HomePage />
+                  </AppShell>
+                </ProtectedRoute>
+              }
+            />
             <Route
               path="/tickets"
               element={
@@ -123,6 +134,33 @@ describe("Slice 1 auth and app shell", () => {
           }),
           { status: 200, headers: { "Content-Type": "application/json" } },
         ),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            items: [
+              {
+                id: "t-1",
+                title: "Laptop Wi-Fi drops repeatedly",
+                description: "Disconnects every 10 minutes",
+                status: "open",
+                priority: "high",
+                category: "network",
+                created_by: "11111111-1111-1111-1111-111111111111",
+                assigned_to: null,
+                due_at: new Date(Date.now() + 5 * 3600_000).toISOString(),
+                is_overdue: false,
+                resolved_at: null,
+                created_at: new Date().toISOString(),
+                updated_at: new Date().toISOString(),
+              },
+            ],
+            total: 1,
+            limit: 50,
+            offset: 0,
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        ),
       );
     const user = userEvent.setup();
 
@@ -132,8 +170,14 @@ describe("Slice 1 auth and app shell", () => {
     await user.click(screen.getByRole("button", { name: "Sign in" }));
 
     expect(
-      await screen.findByRole("heading", { name: "Service Tickets" }),
+      await screen.findByRole("heading", {
+        name: "Welcome back, Priya Sharma",
+      }),
     ).toBeInTheDocument();
+    expect(
+      await screen.findByText("Laptop Wi-Fi drops repeatedly"),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Home" })).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: "Knowledge Base" }),
     ).toBeInTheDocument();
@@ -155,6 +199,20 @@ describe("Slice 1 auth and app shell", () => {
     );
     expect(document.documentElement.classList.contains("dark")).toBe(true);
     expect(window.localStorage.getItem("ai_ops_copilot_theme")).toBe("dark");
+  });
+
+  it("toggles password visibility on login form", async () => {
+    const user = userEvent.setup();
+    renderApp("/login");
+
+    const passwordInput = screen.getByLabelText("Password");
+    expect(passwordInput).toHaveAttribute("type", "password");
+
+    await user.click(screen.getByRole("button", { name: "Show password" }));
+    expect(passwordInput).toHaveAttribute("type", "text");
+
+    await user.click(screen.getByRole("button", { name: "Hide password" }));
+    expect(passwordInput).toHaveAttribute("type", "password");
   });
 
   it("validates minimum password length during registration", async () => {

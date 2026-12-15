@@ -1,6 +1,7 @@
 import {
   BarChart3,
   BookOpen,
+  Home,
   LogOut,
   Menu,
   Moon,
@@ -13,6 +14,7 @@ import {
 import { useState, type ReactNode } from "react";
 import { NavLink } from "react-router-dom";
 
+import { AmbientBackdrop } from "@/components/AmbientBackdrop";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
@@ -33,6 +35,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const navItems: NavItem[] = [
+    { to: "/home", label: "Home", icon: Home, visible: true },
     { to: "/tickets", label: "Tickets", icon: Ticket, visible: true },
     {
       to: "/knowledge",
@@ -54,7 +57,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <div className="space-y-6">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 via-primary to-cyan-500 text-white shadow-sm shadow-primary/25">
               <Sparkles className="h-5 w-5" aria-hidden="true" />
             </div>
             <div>
@@ -87,10 +90,10 @@ export function AppShell({ children }: { children: ReactNode }) {
                 onClick={() => setMobileMenuOpen(false)}
                 className={({ isActive }) =>
                   cn(
-                    "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+                    "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-all duration-150",
                     isActive
-                      ? "bg-accent text-accent-foreground"
-                      : "text-muted-foreground hover:bg-secondary hover:text-foreground",
+                      ? "bg-accent/90 text-accent-foreground shadow-xs"
+                      : "text-muted-foreground hover:bg-secondary/80 hover:text-foreground",
                   )
                 }
               >
@@ -123,16 +126,16 @@ export function AppShell({ children }: { children: ReactNode }) {
           <Button
             variant="outline"
             size="sm"
-            className="flex-1 justify-start"
+            className="flex-1 justify-start gap-2 bg-background/60"
             onClick={toggleTheme}
             aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
           >
             {isDark ? (
-              <Sun className="h-4 w-4" aria-hidden="true" />
+              <Sun className="h-4 w-4 text-amber-400" aria-hidden="true" />
             ) : (
-              <Moon className="h-4 w-4" aria-hidden="true" />
+              <Moon className="h-4 w-4 text-indigo-600" aria-hidden="true" />
             )}
-            <span>{isDark ? "Light" : "Dark"}</span>
+            <span>{isDark ? "Daylight" : "Night"}</span>
           </Button>
           <Button
             variant="ghost"
@@ -150,27 +153,28 @@ export function AppShell({ children }: { children: ReactNode }) {
   );
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className="relative min-h-screen overflow-x-hidden bg-background text-foreground">
+      <AmbientBackdrop variant="subtle" />
       <div className="flex min-h-screen">
-        <aside className="hidden w-64 shrink-0 border-r border-border bg-card md:block">
+        <aside className="hidden w-64 shrink-0 border-r border-border/80 bg-card/75 backdrop-blur-xl md:block">
           {sidebarContent}
         </aside>
 
         {mobileMenuOpen && (
           <div className="fixed inset-0 z-40 flex md:hidden">
             <div
-              className="fixed inset-0 bg-black/50"
+              className="fixed inset-0 bg-black/50 backdrop-blur-xs"
               onClick={() => setMobileMenuOpen(false)}
               aria-hidden="true"
             />
-            <aside className="relative z-50 w-72 border-r border-border bg-card">
+            <aside className="relative z-50 w-72 border-r border-border/80 bg-card/90 backdrop-blur-xl">
               {sidebarContent}
             </aside>
           </div>
         )}
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="flex h-14 items-center justify-between border-b border-border bg-card px-4 md:hidden">
+          <header className="flex h-14 items-center justify-between border-b border-border/80 bg-card/75 px-4 backdrop-blur-xl md:hidden">
             <Button
               variant="ghost"
               size="icon"
