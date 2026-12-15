@@ -50,3 +50,31 @@ test("full admin walkthrough across home, tickets, knowledge base, approvals, an
 
   expect(pageErrors).toEqual([]);
 });
+
+test("standard user cannot open admin routes and can switch Daylight/Night mode", async ({
+  page,
+}) => {
+  await page.goto("/login");
+  await page.getByLabel("Email").fill("priya@example.com");
+  await page
+    .getByLabel("Password", { exact: true })
+    .fill("UserDemoPassword123!");
+  await page.getByRole("button", { name: /Sign in/i }).click();
+
+  await expect(page).toHaveURL(/\/home$/);
+  await expect(
+    page.getByRole("heading", { name: /Welcome back, Priya Sharma/i }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Approvals", exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole("link", { name: "Analytics", exact: true }),
+  ).toHaveCount(0);
+
+  await page.getByRole("button", { name: /Switch to dark mode/i }).click();
+  await expect(page.locator("html")).toHaveClass(/dark/);
+
+  await page.goto("/analytics");
+  await expect(page.getByText("Admin access required")).toBeVisible();
+});

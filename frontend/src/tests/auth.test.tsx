@@ -230,4 +230,93 @@ describe("Slice 1 auth and app shell", () => {
       );
     });
   });
+
+  it("renders quick-fill demo pills when VITE_SHOW_DEMO_HELP is enabled", async () => {
+    vi.stubEnv("VITE_SHOW_DEMO_HELP", "true");
+    vi.stubEnv("VITE_DEMO_ADMIN_EMAIL", "admin@example.com");
+    vi.stubEnv("VITE_DEMO_ADMIN_PASSWORD", "AdminDemoPassword123!");
+
+    const user = userEvent.setup();
+    renderApp("/login");
+
+    await user.click(screen.getByRole("button", { name: "Admin" }));
+    expect(screen.getByLabelText("Email")).toHaveValue("admin@example.com");
+    expect(screen.getByLabelText("Password")).toHaveValue(
+      "AdminDemoPassword123!",
+    );
+  });
+
+  it("restores persistent session on startup and renders overdue SLA alerts on Home", async () => {
+    window.localStorage.setItem("ai_ops_copilot_has_session", "1");
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.endsWith("/api/v1/auth/refresh")) {
+        return new Response(
+          JSON.stringify({ access_token: "jwt-rev", token_type: "bearer" }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }
+      if (url.endsWith("/api/v1/auth/me")) {
+        return new Response(
+          JSON.stringify({
+            id: "rev-1",
+            email: "reviewer@example.com",
+            full_name: "Jordan Reviewer",
+            role: "reviewer",
+            is_active: true,
+            created_at: "2026-12-15T00:00:00Z",
+            updated_at: "2026-12-15T00:00:00Z",
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }
+      if (url.includes("/api/v1/tickets")) {
+        return new Response(
+          JSON.stringify({
+            items: [
+              {
+                id: "tkt-overdue",
+                title: "VPN gateway broken",
+                description: "Timeout ERR-3011",
+                category: "network",
+                priority: "urgent",
+                status: "open",
+                created_by: "user-1",
+                assigned_to: "rev-1",
+                due_at: new Date(Date.now() - 2 * 3600_000).toISOString(),
+                is_overdue: true,
+                resolved_at: null,
+                created_at: new Date(Date.now() - 6 * 3600_000).toISOString(),
+                updated_at: new Date(Date.now() - 6 * 3600_000).toISOString(),
+              },
+            ],
+            total: 1,
+            limit: 50,
+            offset: 0,
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }
+      if (url.includes("/api/v1/runs")) {
+        return new Response(
+          JSON.stringify({ items: [], total: 2, limit: 50, offset: 0 }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }
+      return new Response("{}", { status: 404 });
+    });
+
+    renderApp("/home");
+
+    expect(
+      await screen.findByRole("heading", {
+        name: "Welcome back, Jordan Reviewer",
+      }),
+    ).toBeInTheDocument();
+    expect(await screen.findByText("VPN gateway broken")).toBeInTheDocument();
+    expect(await screen.findByText(/Overdue by \d+h/i)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/2 Copilot runs waiting for review/i),
+    ).toBeInTheDocument();
+  });
 });

@@ -314,4 +314,149 @@ describe("Slice 4 agent approvals UI", () => {
       expect(rejected).toBe(true);
     });
   });
+
+  it("blocks self-approval controls cleanly and validates edited JSON before approve", async () => {
+    let editedSubmitted: Record<string, unknown> | null = null;
+    const selfRun = {
+      id: "dddddddd-dddd-dddd-dddd-dddddddddddd",
+      requester_id: "11111111-1111-1111-1111-111111111111",
+      ticket_id: null,
+      input_text: "Self started copilot run",
+      classification: null,
+      proposed_action: {
+        action_type: "create_ticket",
+        arguments: { summary: "Check router", priority: "low" },
+      },
+      final_action: null,
+      idempotency_key: "run-self-1",
+      failure_reason: null,
+      completed_at: null,
+      created_at: "2026-12-15T04:00:00Z",
+      updated_at: "2026-12-15T04:00:00Z",
+    };
+    const otherRun = {
+      ...selfRun,
+      id: "eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee",
+      requester_id: "22222222-2222-2222-2222-222222222222",
+      input_text: "Editable run from another user",
+    };
+
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+      const url = String(input);
+      const method = init?.method ?? "GET";
+      if (url.endsWith("/api/v1/auth/refresh")) {
+        return new Response(
+          JSON.stringify({ access_token: "jwt-rev", token_type: "bearer" }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }
+      if (url.endsWith("/api/v1/auth/me")) {
+        return new Response(
+          JSON.stringify({
+            id: "11111111-1111-1111-1111-111111111111",
+            email: "reviewer@example.com",
+            full_name: "Jordan Reviewer",
+            role: "reviewer",
+            is_active: true,
+            created_at: "2026-12-15T00:00:00Z",
+            updated_at: "2026-12-15T00:00:00Z",
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }
+      if (url.includes("/api/v1/runs?") && method === "GET") {
+        return new Response(
+          JSON.stringify({
+            items: [
+              { ...selfRun, state: "awaiting_approval" },
+              { ...otherRun, state: "awaiting_approval" },
+            ],
+            total: 2,
+            limit: 50,
+            offset: 0,
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }
+      if (url.endsWith(`/api/v1/runs/${selfRun.id}`) && method === "GET") {
+        return new Response(
+          JSON.stringify({
+            ...selfRun,
+            state: "awaiting_approval",
+            gathered_context: {},
+            tool_calls: [],
+            approval: null,
+            execution: null,
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }
+      if (url.endsWith(`/api/v1/runs/${otherRun.id}`) && method === "GET") {
+        return new Response(
+          JSON.stringify({
+            ...otherRun,
+            state: "awaiting_approval",
+            gathered_context: {},
+            tool_calls: [],
+            approval: null,
+            execution: null,
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }
+      if (
+        url.endsWith(`/api/v1/runs/${otherRun.id}/approve`) &&
+        method === "POST"
+      ) {
+        editedSubmitted = JSON.parse(String(init?.body ?? "{}")) as Record<
+          string,
+          unknown
+        >;
+        return new Response(
+          JSON.stringify({ ...otherRun, state: "completed" }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }
+      return new Response(
+        JSON.stringify({ items: [], total: 0, limit: 50, offset: 0 }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      );
+    });
+
+    const user = userEvent.setup();
+    renderApprovalsPage();
+
+    expect(
+      await screen.findByText(/Self-approval is disabled/i),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /Approve & Execute/i }),
+    ).not.toBeInTheDocument();
+
+    await user.click(screen.getByText("Editable run from another user"));
+    await user.click(
+      await screen.findByRole("button", { name: /Edit Arguments/i }),
+    );
+    const jsonBox = screen.getByLabelText(/Edited Action Arguments \(JSON\)/i);
+    await user.clear(jsonBox);
+    await user.click(jsonBox);
+    await user.paste("{broken-json");
+    await user.click(
+      screen.getByRole("button", { name: /Save Edit & Approve/i }),
+    );
+    expect(
+      await screen.findByText(/Edited arguments contain invalid JSON/i),
+    ).toBeInTheDocument();
+
+    await user.clear(jsonBox);
+    await user.click(jsonBox);
+    await user.paste('{"summary":"Updated router","priority":"high"}');
+    await user.click(
+      screen.getByRole("button", { name: /Save Edit & Approve/i }),
+    );
+
+    await waitFor(() => {
+      expect(editedSubmitted).not.toBeNull();
+    });
+  });
 });

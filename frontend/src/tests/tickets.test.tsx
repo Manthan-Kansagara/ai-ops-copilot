@@ -154,4 +154,98 @@ describe("Slice 3 service tickets and KB deflection UI", () => {
       ).toBeInTheDocument();
     });
   });
+
+  it("validates new ticket title client-side and displays internal staff notes badge", async () => {
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.endsWith("/api/v1/auth/refresh")) {
+        return new Response(
+          JSON.stringify({ access_token: "jwt-rev", token_type: "bearer" }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }
+      if (url.endsWith("/api/v1/auth/me")) {
+        return new Response(
+          JSON.stringify({
+            id: "rev-1",
+            email: "reviewer@example.com",
+            full_name: "Jordan Reviewer",
+            role: "reviewer",
+            is_active: true,
+            created_at: "2026-12-15T00:00:00Z",
+            updated_at: "2026-12-15T00:00:00Z",
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }
+      if (url.includes("/comments")) {
+        return new Response(
+          JSON.stringify({
+            items: [
+              {
+                id: "cmt-int",
+                ticket_id: "tkt-1",
+                author: { id: "rev-1", full_name: "Jordan Reviewer" },
+                body: "Escalated to IAM ops privately.",
+                is_internal: true,
+                created_at: "2026-12-15T00:00:00Z",
+              },
+            ],
+            total: 1,
+            limit: 50,
+            offset: 0,
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }
+      if (url.includes("/activity")) {
+        return new Response(
+          JSON.stringify({ items: [], total: 0, limit: 50, offset: 0 }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }
+      if (url.includes("/api/v1/tickets")) {
+        return new Response(
+          JSON.stringify({
+            items: [
+              {
+                id: "tkt-1",
+                title: "SSO ERR-5042 issue",
+                description: "Cannot sign in",
+                category: "access",
+                priority: "high",
+                status: "open",
+                created_by: "user-1",
+                assigned_to: null,
+                resolved_at: null,
+                due_at: "2026-12-16T00:00:00Z",
+                is_overdue: false,
+                created_at: "2026-12-15T00:00:00Z",
+                updated_at: "2026-12-15T00:00:00Z",
+              },
+            ],
+            total: 1,
+            limit: 30,
+            offset: 0,
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }
+      return new Response("{}", { status: 404 });
+    });
+
+    const user = userEvent.setup();
+    renderTicketsPage();
+
+    expect(await screen.findByText("Internal note")).toBeInTheDocument();
+    expect(
+      screen.getByText("Escalated to IAM ops privately."),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "New Ticket" }));
+    await user.click(screen.getByRole("button", { name: "Submit Ticket" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      /Title must be at least 3 characters/i,
+    );
+  });
 });
