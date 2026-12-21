@@ -2,6 +2,8 @@
 
 All metrics below were produced by running `backend/eval/run_eval.py` against the internal 45-question suite (`backend/eval/dataset.jsonl`: 35 answerable questions + 10 unanswerable questions across `backend/eval/docs/`). Because this internal dataset was authored for iterative tuning on this corpus, numbers represent internal regression checks rather than external out-of-domain accuracy.
 
+> **Scope:** a limited 45-question answer-or-abstain evaluation over 5 internal documents, also used to tune chunking and search. Correct decisions went from 32/45 (71%) to 44/45 (98%); this is not general application accuracy. Hit Rate@5 and MRR are kept for regression tracking and are not evidence of general retrieval quality.
+
 ## Configuration Progression
 
 | Run Name | Mode | Chunk Size (Overlap) | Reranker | Hit Rate@5 | MRR | Answer / Abstain Accuracy |

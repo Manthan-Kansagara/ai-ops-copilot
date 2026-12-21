@@ -17,7 +17,7 @@
 
 ## 4. Hybrid RAG Retrieval (150-Token Chunks + RRF) & Optional FlashRank
 - **Decision:** Chunk text into `150` tokens (`25` overlap), maintain a `pgvector` HNSW cosine index plus a persisted generated `tsvector` GIN index on `chunks`, combine ranks via Reciprocal Rank Fusion (`1 / (60 + rank)`), and keep FlashRank ONNX optional via `RERANKER_ENABLED`.
-- **Reason:** On our internal 45-question evaluation benchmark, moving from 600-token vector-only search to 150-token Hybrid RRF raised Hit Rate@5 and MRR from `0.7143` to `1.0000` and answer/abstain accuracy to `0.9778` (`44/45`), catching exact error codes like `ERR-5042`. Keeping FlashRank optional avoids heavy model downloads during lightweight tests and cold deploys.
+- **Reason:** On our limited internal 45-question answer-or-abstain evaluation, correct decisions rose from `32/45` (`71%`) with 600-token vector-only search to `44/45` (`98%`) with 150-token Hybrid RRF and two-stage abstention, which also catches exact error codes like `ERR-5042`. This is not a measure of general application accuracy. Keeping FlashRank optional avoids heavy model downloads during lightweight tests and cold deploys.
 - **Alternatives:** Larger 600-token vector-only chunks (blurred multi-topic runbooks and missed exact identifiers) or heavy PyTorch cross-encoders (excess RAM overhead).
 
 ## 5. Two-Stage Prompt Injection & Privacy Guardrails

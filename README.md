@@ -22,7 +22,7 @@ Evolved from four standalone repositories—[Service Desk](https://github.com/Ma
 
 - **Unified Auth & RBAC (`user`, `reviewer`, `admin`):** Argon2id password hashing, 30-minute in-memory JWT access tokens, and rotating `httpOnly` refresh cookies with single-use reuse family revocation.
 - **Service Desk, SLA Timers & Deflection:** Priority-based SLA deadlines (`urgent` 4h, `high` 24h, `medium` 72h, `low` 120h), Overdue queue filter, live countdown notifications on `/home`, `pg_trgm` fuzzy search, validated status state machine, SQL-enforced `is_internal` staff notes, pre-submission KB deflection, LLM triage suggestions (`503` fallback), Redis 30s dashboard stats cache (safe DB fallback), and formula-neutralized CSV export.
-- **Hybrid RAG & Internal Benchmark:** Multi-format ingestion (PDF, DOCX, TXT, MD up to 10 MB with magic-byte checks and SHA-256 deduplication), overlapping 150-token chunks, `pgvector` HNSW + computed `tsvector` GIN hybrid search merged via Reciprocal Rank Fusion (RRF), optional FlashRank ONNX reranker, Redis ingestion queue (`BackgroundTasks` fallback), two-stage abstention, and verified inline citations. On an **internal 45-question benchmark** (`35` answerable, `10` unanswerable), chunk tuning (`600 -> 150` tokens) + hybrid RRF lifted Hit Rate@5 / MRR from `0.71` (`0.7143`) to `1.00` (`1.0000`) and answer/abstain accuracy to `0.98` (`44/45`; see [docs/EVAL_RESULTS.md](docs/EVAL_RESULTS.md)).
+- **Hybrid RAG & Internal Benchmark:** Multi-format ingestion (PDF, DOCX, TXT, MD up to 10 MB with magic-byte checks and SHA-256 deduplication), overlapping 150-token chunks, `pgvector` HNSW + computed `tsvector` GIN hybrid search merged via Reciprocal Rank Fusion (RRF), optional FlashRank ONNX reranker, Redis ingestion queue (`BackgroundTasks` fallback), two-stage abstention, and verified inline citations. On a limited **45-question answer-or-abstain evaluation** (`35` answerable, `10` unanswerable, 5 internal documents), the baseline (vector-only, 600-token chunks) made `32/45` correct decisions (`71%`); 150-token chunks with hybrid RRF and two-stage abstention made `44/45` (`98%`). The same question set was used for tuning, so this is not a measure of general application accuracy (see [docs/EVAL_RESULTS.md](docs/EVAL_RESULTS.md)).
 - **Human-Approved LangGraph Agent & Embedded FastMCP (`/mcp`):** Multi-step graph (`classify -> gather -> propose -> interrupt() -> execute`) with PostgreSQL checkpoints (`PostgresSaver`), max 4 read-only tool calls per run, server-side guardrails (no self-approval, admin-only sign-off for **simulated credits** above `$100` up to `$500`, schema re-validation after edits, `SELECT ... FOR UPDATE` row locking, idempotency keys, append-only audit trail), and a mounted FastMCP server exposing read-only lookup tools plus an approval-gated write tool (`post_public_ticket_reply`). Every `/mcp` call requires a reviewer or admin bearer token; an approval is bound to one ticket and reply text and can be used once, under a row lock.
 - **Operations & Eval Analytics + Verification:** Admin telemetry page with Recharts visualizations for SLA compliance, 14-day ticket demand, internal RAG benchmark progression (`eval_runs`), and non-secret observability flags, covered by **113 automated tests** (**`94`** backend `pytest`, **`17`** frontend `Vitest`, **`2`** Playwright Chromium E2E) passing in GitHub Actions CI.
 
@@ -95,14 +95,11 @@ npm run dev
 
 Open `http://localhost:5173`. Interactive OpenAPI docs live at `http://localhost:8000/docs` and mounted MCP streamable-HTTP lives at `http://localhost:8000/mcp`.
 
-## Demo Credentials (Fake Seed Data)
+## Demo Access
 
-| Role | Email | Password | Capabilities |
-|---|---|---|---|
-| Admin | `admin@example.com` | `AdminDemoPassword123!` | Full access: Tickets (including internal notes & CSV export), KB, Agent Approvals (including credits > `$100`), Analytics |
-| Reviewer | `reviewer@example.com` | `ReviewerDemoPassword123!` | Ticket triage & internal notes, KB, Agent Approvals (up to `$100` credit) |
-| User | `priya@example.com` | `UserDemoPassword123!` | Create/view own tickets, trigger Copilot runs, query shared/own KB |
-| User | `sam@example.com` | `UserDemoPassword123!` | Second standard user account for isolation and cross-user testing |
+Create a free account from the live app's **Register** page to try the standard-user view. Reviewer and admin access is not published.
+
+For local development, set `SEED_DEMO_PASSWORD` before running `backend/scripts/seed.py`; without it, each fake account gets a random password.
 
 ## Environment Variables
 
