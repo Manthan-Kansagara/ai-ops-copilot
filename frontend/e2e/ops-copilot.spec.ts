@@ -10,7 +10,7 @@ test("full admin walkthrough across home, tickets, knowledge base, approvals, an
   await page.getByLabel("Email").fill("admin@example.com");
   await page
     .getByLabel("Password", { exact: true })
-    .fill("AdminDemoPassword123!");
+    .fill(process.env.SEED_DEMO_PASSWORD ?? "");
   await page.getByRole("button", { name: /Sign in/i }).click();
 
   await expect(page).toHaveURL(/\/home$/);
@@ -58,7 +58,7 @@ test("standard user cannot open admin routes and can switch Daylight/Night mode"
   await page.getByLabel("Email").fill("priya@example.com");
   await page
     .getByLabel("Password", { exact: true })
-    .fill("UserDemoPassword123!");
+    .fill(process.env.SEED_DEMO_PASSWORD ?? "");
   await page.getByRole("button", { name: /Sign in/i }).click();
 
   await expect(page).toHaveURL(/\/home$/);

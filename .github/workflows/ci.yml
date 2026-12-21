@@ -116,6 +116,8 @@ jobs:
           npm run typecheck
           npm test
           npm run build
+      - name: Generate a throwaway demo password for E2E
+        run: echo "SEED_DEMO_PASSWORD=$(openssl rand -hex 16)" >> "$GITHUB_ENV"
       - name: Install backend and seed database for E2E
         working-directory: backend
         run: |

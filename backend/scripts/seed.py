@@ -1,5 +1,7 @@
 import hashlib
 import math
+import os
+import secrets
 import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
@@ -30,6 +32,11 @@ from app.services.chunker_service import chunk_document
 from app.services.parser_service import ParsedDocument, ParsedPage, clean_text
 
 
+def _demo_password() -> str:
+    """SEED_DEMO_PASSWORD for local use; otherwise random, so no default is published."""
+    return os.environ.get("SEED_DEMO_PASSWORD") or secrets.token_urlsafe(24)
+
+
 @dataclass(frozen=True)
 class DemoUserSpec:
     email: str
@@ -49,25 +56,25 @@ DEMO_USERS: tuple[DemoUserSpec, ...] = (
     DemoUserSpec(
         email="admin@example.com",
         full_name="Alex Admin",
-        password="AdminDemoPassword123!",
+        password=_demo_password(),
         role=UserRole.ADMIN,
     ),
     DemoUserSpec(
         email="reviewer@example.com",
         full_name="Jordan Reviewer",
-        password="ReviewerDemoPassword123!",
+        password=_demo_password(),
         role=UserRole.REVIEWER,
     ),
     DemoUserSpec(
         email="priya@example.com",
         full_name="Priya Sharma",
-        password="UserDemoPassword123!",
+        password=_demo_password(),
         role=UserRole.USER,
     ),
     DemoUserSpec(
         email="sam@example.com",
         full_name="Sam Rivera",
-        password="UserDemoPassword123!",
+        password=_demo_password(),
         role=UserRole.USER,
     ),
 )

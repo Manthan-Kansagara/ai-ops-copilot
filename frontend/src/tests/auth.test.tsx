@@ -166,7 +166,7 @@ describe("Slice 1 auth and app shell", () => {
 
     renderApp("/login");
     await user.type(screen.getByLabelText("Email"), "priya@example.com");
-    await user.type(screen.getByLabelText("Password"), "UserDemoPassword123!");
+    await user.type(screen.getByLabelText("Password"), "test-password-123");
     await user.click(screen.getByRole("button", { name: "Sign in" }));
 
     expect(
@@ -234,16 +234,14 @@ describe("Slice 1 auth and app shell", () => {
   it("renders quick-fill demo pills when VITE_SHOW_DEMO_HELP is enabled", async () => {
     vi.stubEnv("VITE_SHOW_DEMO_HELP", "true");
     vi.stubEnv("VITE_DEMO_ADMIN_EMAIL", "admin@example.com");
-    vi.stubEnv("VITE_DEMO_ADMIN_PASSWORD", "AdminDemoPassword123!");
+    vi.stubEnv("VITE_DEMO_ADMIN_PASSWORD", "test-password-123");
 
     const user = userEvent.setup();
     renderApp("/login");
 
     await user.click(screen.getByRole("button", { name: "Admin" }));
     expect(screen.getByLabelText("Email")).toHaveValue("admin@example.com");
-    expect(screen.getByLabelText("Password")).toHaveValue(
-      "AdminDemoPassword123!",
-    );
+    expect(screen.getByLabelText("Password")).toHaveValue("test-password-123");
   });
 
   it("restores persistent session on startup and renders overdue SLA alerts on Home", async () => {
