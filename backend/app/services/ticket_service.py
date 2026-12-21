@@ -359,6 +359,7 @@ def add_comment(
     ticket_id: uuid.UUID,
     payload: TicketCommentCreate,
     current_user: User,
+    commit: bool = True,
 ) -> TicketComment:
     """Add a public comment or internal staff note and record an audit activity row."""
     get_ticket_for_user(db, ticket_id=ticket_id, current_user=current_user)
@@ -390,6 +391,9 @@ def add_comment(
             details=details,
         )
     )
+    if not commit:
+        db.flush()
+        return comment
     db.commit()
     db.refresh(comment)
     _ = comment.author

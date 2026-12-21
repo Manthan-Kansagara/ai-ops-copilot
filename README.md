@@ -23,8 +23,8 @@ Evolved from four standalone repositories—[Service Desk](https://github.com/Ma
 - **Unified Auth & RBAC (`user`, `reviewer`, `admin`):** Argon2id password hashing, 30-minute in-memory JWT access tokens, and rotating `httpOnly` refresh cookies with single-use reuse family revocation.
 - **Service Desk, SLA Timers & Deflection:** Priority-based SLA deadlines (`urgent` 4h, `high` 24h, `medium` 72h, `low` 120h), Overdue queue filter, live countdown notifications on `/home`, `pg_trgm` fuzzy search, validated status state machine, SQL-enforced `is_internal` staff notes, pre-submission KB deflection, LLM triage suggestions (`503` fallback), Redis 30s dashboard stats cache (safe DB fallback), and formula-neutralized CSV export.
 - **Hybrid RAG & Internal Benchmark:** Multi-format ingestion (PDF, DOCX, TXT, MD up to 10 MB with magic-byte checks and SHA-256 deduplication), overlapping 150-token chunks, `pgvector` HNSW + computed `tsvector` GIN hybrid search merged via Reciprocal Rank Fusion (RRF), optional FlashRank ONNX reranker, Redis ingestion queue (`BackgroundTasks` fallback), two-stage abstention, and verified inline citations. On an **internal 45-question benchmark** (`35` answerable, `10` unanswerable), chunk tuning (`600 -> 150` tokens) + hybrid RRF lifted Hit Rate@5 / MRR from `0.71` (`0.7143`) to `1.00` (`1.0000`) and answer/abstain accuracy to `0.98` (`44/45`; see [docs/EVAL_RESULTS.md](docs/EVAL_RESULTS.md)).
-- **Human-Approved LangGraph Agent & Embedded FastMCP (`/mcp`):** Multi-step graph (`classify -> gather -> propose -> interrupt() -> execute`) with PostgreSQL checkpoints (`PostgresSaver`), max 4 read-only tool calls per run, server-side guardrails (no self-approval, admin-only sign-off for **simulated credits** above `$100` up to `$500`, schema re-validation after edits, `SELECT ... FOR UPDATE` row locking, idempotency keys, append-only audit trail), and a mounted FastMCP server exposing read-only lookup tools plus an approval-gated write tool (`post_public_ticket_reply`).
-- **Operations & Eval Analytics + Verification:** Admin telemetry page with Recharts visualizations for SLA compliance, 14-day ticket demand, internal RAG benchmark progression (`eval_runs`), and non-secret observability flags, covered by **99 automated tests** (**`80`** backend `pytest`, **`17`** frontend `Vitest`, **`2`** Playwright Chromium E2E) passing in GitHub Actions CI.
+- **Human-Approved LangGraph Agent & Embedded FastMCP (`/mcp`):** Multi-step graph (`classify -> gather -> propose -> interrupt() -> execute`) with PostgreSQL checkpoints (`PostgresSaver`), max 4 read-only tool calls per run, server-side guardrails (no self-approval, admin-only sign-off for **simulated credits** above `$100` up to `$500`, schema re-validation after edits, `SELECT ... FOR UPDATE` row locking, idempotency keys, append-only audit trail), and a mounted FastMCP server exposing read-only lookup tools plus an approval-gated write tool (`post_public_ticket_reply`). Every `/mcp` call requires a reviewer or admin bearer token; an approval is bound to one ticket and reply text and can be used once, under a row lock.
+- **Operations & Eval Analytics + Verification:** Admin telemetry page with Recharts visualizations for SLA compliance, 14-day ticket demand, internal RAG benchmark progression (`eval_runs`), and non-secret observability flags, covered by **113 automated tests** (**`94`** backend `pytest`, **`17`** frontend `Vitest`, **`2`** Playwright Chromium E2E) passing in GitHub Actions CI.
 
 ## Tech Stack
 
@@ -121,7 +121,7 @@ Open `http://localhost:5173`. Interactive OpenAPI docs live at `http://localhost
 
 ## Running Tests & Quality Checks
 
-The automated suite runs **99 tests** (`80` backend `pytest` + `17` frontend `Vitest` + `2` Playwright E2E) in GitHub Actions CI.
+The automated suite runs **113 tests** (`94` backend `pytest` + `17` frontend `Vitest` + `2` Playwright E2E) in GitHub Actions CI.
 
 Backend checks (`backend/`):
 ```powershell
@@ -154,7 +154,7 @@ npm run test:e2e
 - `/api/v1/tickets/*`: CRUD, queues, SLA indicators, deflection, triage suggestion, comments, activity, dashboard stats, and admin CSV export.
 - `/api/v1/runs/*` & `/api/v1/audit/runs/{id}`: Trigger Copilot workflows, inspect tool calls, approve/edit/reject runs, and view audit logs.
 - `GET /api/v1/analytics/overview`: Admin telemetry, SLA/agent breakdown, RAG eval metrics, and sanitized integration status.
-- `/mcp`: Embedded FastMCP server (`get_platform_health`, `search_shared_knowledge`, `list_service_tickets`, `get_ticket_public_details`, `post_public_ticket_reply`).
+- `/mcp`: Embedded FastMCP server (`get_platform_health`, `search_shared_knowledge`, `list_service_tickets`, `get_ticket_public_details`, `post_public_ticket_reply`). Send `Authorization: Bearer <access token>` (reviewer or admin; tokens expire after 30 minutes). The web app executes an action as soon as it is approved, so the MCP write tool only succeeds for approved runs not yet executed.
 
 ## Known Limitations & Future Improvements
 

@@ -1,8 +1,9 @@
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy.orm import Session
 
 from app.api.analytics import router as analytics_router
 from app.api.audit import router as audit_router
@@ -21,13 +22,18 @@ from app.core.security_headers import (
     make_body_size_middleware,
     make_security_headers_middleware,
 )
+from app.db.session import SessionLocal
+from app.mcp.auth import McpAuthMiddleware
 from app.mcp.server import create_mcp_server
 from app.services.langgraph_workflow import ensure_postgres_checkpointer_setup
 
 logger = get_logger("app.main")
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
+def create_app(
+    settings: Settings | None = None,
+    mcp_session_factory: Callable[[], Session] | None = None,
+) -> FastAPI:
     """Create and configure the FastAPI application instance."""
     app_settings = settings or get_settings()
     configure_logging(app_settings.log_level)
@@ -35,7 +41,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     if configure_langsmith(app_settings):
         logger.info("langsmith_tracing_enabled project=%s", app_settings.langchain_project)
 
-    mcp_server = create_mcp_server(settings=app_settings)
+    mcp_sessions = mcp_session_factory or SessionLocal
+    mcp_server = create_mcp_server(settings=app_settings, session_factory=mcp_sessions)
     mcp_http_app = mcp_server.streamable_http_app()
 
     @asynccontextmanager
@@ -83,7 +90,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.include_router(runs_router, prefix="/api/v1")
     application.include_router(audit_router, prefix="/api/v1")
     application.include_router(analytics_router, prefix="/api/v1")
-    application.mount("/mcp", mcp_http_app)
+    application.mount(
+        "/mcp",
+        McpAuthMiddleware(mcp_http_app, settings=app_settings, session_factory=mcp_sessions),
+    )
 
     return application
 

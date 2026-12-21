@@ -233,7 +233,7 @@ def test_mcp_tool_validation_and_unknown_ticket_return_structured_errors(
     db_session.commit()
 
     bad_ref = tools["post_public_ticket_reply"](
-        ticket_id=str(ticket.id), body="Hello", approval_reference="not-a-uuid"
+        ticket_id=str(ticket.id), body="Hello", approval_reference="not-a-uuid", ctx=None
     )
     assert bad_ref["ok"] is False
     assert bad_ref["error"]["status_code"] == 403

@@ -2,21 +2,20 @@ import uuid
 from collections.abc import Callable
 from typing import Any
 
-from mcp.server.fastmcp import FastMCP
+from mcp.server.fastmcp import Context, FastMCP
 from mcp.server.transport_security import TransportSecuritySettings
 from mcp.types import ToolAnnotations
 from sqlalchemy import and_, func, select, text
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings, get_settings
+from app.core.errors import AppError
 from app.db.session import SessionLocal
 from app.models.chunk import Chunk
 from app.models.document import Document, DocumentStatus, DocumentVisibility
 from app.models.ticket import ServiceTicket, TicketComment
 from app.models.user import User
-from app.models.workflow import AgentApproval, AgentRun, ApprovalDecision
-from app.schemas.ticket import TicketCommentCreate
-from app.services import sla_service, ticket_service
+from app.services import mcp_execution_service, sla_service
 
 READ_ONLY_ANNOTATIONS = ToolAnnotations(
     readOnlyHint=True,
@@ -58,7 +57,7 @@ def create_mcp_server(
         instructions=(
             "Embedded operations MCP server for AI Ops Copilot. Read-only tools access shared "
             "knowledge docs and non-internal ticket details. Write tools require a valid approved "
-            "agent run UUID in approval_reference."
+            "agent run UUID in approval_reference, usable once. All calls require a staff token."
         ),
         streamable_http_path="/",
         json_response=True,
@@ -198,8 +197,9 @@ def create_mcp_server(
         ticket_id: str,
         body: str,
         approval_reference: str,
+        ctx: Context,  # type: ignore[type-arg]
     ) -> dict[str, Any]:
-        """Post a public ticket comment (requires an approved workflow run UUID reference)."""
+        """Post an approved reply once. Ticket and text must match the approval exactly."""
         try:
             run_uuid = uuid.UUID(approval_reference.strip())
         except ValueError:
@@ -214,37 +214,20 @@ def create_mcp_server(
         except ValueError:
             return _error_payload("INVALID_UUID", 422, "ticket_id must be a valid UUID.")
 
-        cleaned_body = body.strip()
-        if not cleaned_body:
-            return _error_payload("VALIDATION_ERROR", 422, "Reply body cannot be blank.")
+        request = ctx.request_context.request
+        actor_id = getattr(request.state, "mcp_user_id", None) if request else None
 
         with make_session() as db:
-            approval = db.scalar(select(AgentApproval).where(AgentApproval.run_id == run_uuid))
-            if approval is None or approval.decision not in {
-                ApprovalDecision.APPROVED.value,
-                ApprovalDecision.EDITED_APPROVED.value,
-            }:
-                return _error_payload(
-                    "APPROVAL_REQUIRED",
-                    403,
-                    "No approved HITL decision exists for this approval_reference.",
+            actor = db.get(User, actor_id) if actor_id else None
+            if actor is None:
+                return _error_payload("NOT_AUTHENTICATED", 401, "Authentication is required.")
+            try:
+                comment = mcp_execution_service.post_approved_reply(
+                    db, run_id=run_uuid, ticket_id=ticket_uuid, body=body, actor=actor
                 )
-
-            run = db.get(AgentRun, run_uuid)
-            reviewer = db.get(User, approval.reviewer_id)
-            if run is None or reviewer is None:
-                return _error_payload("APPROVAL_REQUIRED", 403, "Approval actor missing.")
-
-            ticket = db.get(ServiceTicket, ticket_uuid)
-            if ticket is None:
-                return _error_payload("TICKET_NOT_FOUND", 404, "Ticket not found.")
-
-            comment = ticket_service.add_comment(
-                db,
-                ticket_id=ticket.id,
-                payload=TicketCommentCreate(body=cleaned_body, is_internal=False),
-                current_user=reviewer,
-            )
+            except AppError as exc:
+                db.rollback()
+                return _error_payload(exc.code, exc.status_code, exc.message)
             return {
                 "ok": True,
                 "approval_reference": str(run_uuid),
